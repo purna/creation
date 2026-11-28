@@ -1,15 +1,29 @@
 # Creation — Architecture
 
 ## Verified baseline
-Vite + TypeScript; Three.js, Firebase, Vitest.
+Vite + TypeScript; Three.js, Firebase (Auth + Firestore), Vitest. Single-page app built from `src/main.ts`; static assets under `public/` deployed to GitHub Pages at `/creation/`.
 
 ## Primary concerns
 Physics challenge graphs, reusable mathematical nodes, GCSE/A Level validators, simulations, autosave, mobile touch input. Preserve saved graph formats and assessment contracts.
 
-## Architecture map (maintain as code is inspected)
+## Architecture map
+
 | Subsystem | Entry points / files | Dependencies | Data contracts | Tests |
 | --- | --- | --- | --- | --- |
-| To inventory | To inspect | To inspect | To inspect | To inspect |
+| App shell & UI | `src/main.ts` (landing, days nav, split view, node canvas, tabs, modals) | all subsystems below, Three.js via `world3d.ts` | progress: `localStorage['before-adam-progress-v15']`; graphs: `localStorage['before-adam-v06-{0..5}']` | none (manual) |
+| 3D world | `src/world3d.ts` | three | canvas `#sky`; 2D fallback when WebGL unavailable | none (manual) |
+| Legacy graph engine (Day 1 wavelengths, stage calculators) | `src/model.ts`, `src/orbits.ts`, `src/orbitalLab.ts` | `src/data/later-challenge-days.json` | `Node`/`Edge` arrays per stage | none (manual) |
+| Challenge definitions & evidence | `src/challenges/catalog.ts`, `engine.ts`, `coupling.ts` | fetch `public/challenges/manifest.json`, `public/i18n/en.json`, `public/challenges/day-N/level-N/*.json` | Ledger (schema v1) in `localStorage`; evidence keyed `{day}-{id}-L{level}` | `catalog.test.ts`, `engine.test.ts`, `coupling.test.ts` |
+| Validators & simulations | `src/simulations/*` — `star.ts`, `starGraph.ts`, `dayLabs.ts`, `earthValidation.ts`, `challengeCriteria.ts`, `cheatSolutions.ts`, `solutionRanges.ts`, `starPlay.ts`, `day4/5/6Payoffs.ts`, `demoPresets.ts`, `nodeBuilder.ts`, `expression.ts`, `dimensions.ts`, `starGuide.ts` | `src/data/examples/*.json` (bundled via `import.meta.glob`), `later-challenge-rules.json`, `challenge-solutions.json` | Day 1 completion requires required connected equations AND star validator; evidence `{solverVersion, signature}` — changing the solver rejects old evidence | 20+ test files, ~1,500 assertions |
+| Reusable maths & units | `src/learning/nodeLibrary.ts`, `unitChoices.ts` | — | SI dimension algebra (M/L/T/K) on generic nodes; canonical unit conversion | `nodeLibrary.test.ts`, `unitChoices.test.ts` |
+| Persistence | `src/persistence/local.ts`, `cloud.ts` | IndexedDB, Firebase Auth/Firestore | `SavedWorld` schema v2 `{schemaVersion, updatedAt, revision, graphs, star, day1Evidence?}`; single cloud doc `users/{uid}/saves/main` | none (manual) |
+| PWA | `public/sw.js` template, `src/pwaUpdates.ts`, `vite.config.ts` `offlineRelease` plugin | — | cache name `creation-<buildhash>`; `SKIP_WAITING` message updates | `pwaUpdates.test.ts` |
+| Challenge data (runtime) | `public/challenges/**`, `public/i18n/en.json`, `public/manifest.webmanifest` | — | manifest schema v? (65 challenges, levels 2/3); **different schema from `src/data/examples/`** — see note | none |
+
+## Known structural risks
+1. **Two challenge datasets**: `src/data/examples/` (bundled, drives validators/completion) and `public/challenges/` (fetched, drives the challenge panel) use different schemas with no cross-check. Drift risk — consolidation or a consistency test is needed.
+2. **`src/main.ts` monolith**: all UI logic in one 380-line file; splitting is future work.
+3. **Bundle size**: single ~1.4 MB chunk (Three.js + Firebase eagerly loaded); code-splitting pending.
 
 ## Change policy
 Inspect the relevant files before editing; reuse existing services, keep changes scoped, document cross-module interfaces and migration impacts. Do not present unverified architecture as fact.
