@@ -73,6 +73,11 @@ import { type Body } from './orbits'
 import packageJson from '../package.json'
 import { OrbitalLab, challenges } from './orbitalLab'
 import { stages, creationChallenges, evaluate, arity, symbols, type Node, type Edge } from './model'
+import { esc } from './ui/escape'
+import { format, unit } from './ui/format'
+import { defaultGroup } from './simulations/groupTemplate'
+import { showHelp, showLogin, type LearningLevel } from './ui/dialogs'
+import { tutorialMarkup, lastTourStep } from './ui/tour'
 const app = document.querySelector<HTMLDivElement>('#app')!
 const APP_VERSION = packageJson.version
 const progressKey = 'before-adam-progress-v15'
@@ -581,42 +586,10 @@ const landing = () => {
   document
     .querySelectorAll<HTMLButtonElement>('[data-cheat-day]')
     .forEach(b => (b.onclick = () => runCheatDay(Number(b.dataset.cheatDay))))
-  document.querySelector<HTMLButtonElement>('#landing-login')!.onclick = showLogin
+  document.querySelector<HTMLButtonElement>('#landing-login')!.onclick = () =>
+    showLogin({ user, cloudConfigured, renderAuthControls: authControls })
   updateInstallButton()
   authControls()
-}
-function showLogin() {
-  if (document.querySelector('#login-dialog')) return
-  const dialog = document.createElement('dialog')
-  dialog.id = 'login-dialog'
-  dialog.className = 'help-dialog login-dialog'
-  dialog.setAttribute('aria-labelledby', 'login-heading')
-  dialog.innerHTML = `<div class="help-heading"><h2 id="login-heading">${user ? 'Your account' : 'Welcome to Creation'}</h2><button type="button" data-login-close aria-label="Close sign in" autofocus>✕</button></div><p>Sign in to save and restore your world across devices.</p><div id="account-controls" class="login-modal-controls"></div>${cloudConfigured ? '' : '<p class="help-note">Sign-in is not available in this version yet. You can play as a guest and save progress on this device.</p>'}<button type="button" data-login-close>${user ? 'Close' : 'Continue as guest'}</button>`
-  dialog
-    .querySelectorAll<HTMLButtonElement>('[data-login-close]')
-    .forEach(button => (button.onclick = () => dialog.close()))
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return
-    const rect = dialog.getBoundingClientRect()
-    if (
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom
-    )
-      dialog.close()
-  })
-  dialog.addEventListener(
-    'close',
-    () => {
-      dialog.remove()
-      document.querySelector<HTMLButtonElement>('#landing-login')?.focus()
-    },
-    { once: true },
-  )
-  document.body.append(dialog)
-  authControls(dialog.querySelector<HTMLElement>('.login-modal-controls')!)
-  dialog.showModal()
 }
 function updateInstallButton() {
   const b = document.querySelector<HTMLButtonElement>('#install-game')
@@ -668,7 +641,6 @@ let splitPercent = Math.min(
 let inspectorHelp = false
 let inspectorTab: 'learn' | 'edit' | 'output' = 'learn'
 let inspectorOpen = false
-type LearningLevel = 2 | 3
 let learningLevel: LearningLevel = localStorage.getItem('creation-learning-level') === '3' ? 3 : 2
 let tutorialStep = -1
 let parentGraph: { nodes: Node[]; edges: Edge[]; groupId: string } | null = null
@@ -780,11 +752,6 @@ function save() {
   if (day === 0) updateDay1Progress()
   persistWorld()
 }
-const esc = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
-  )
 function updateDay1Progress() {
   const g =
     day === 0
@@ -1142,36 +1109,19 @@ function nodeExplanation(n: Node) {
     'This formula combines its connected inputs to calculate a result. Connect all required sockets.'
   )
 }
-function tutorialMarkup() {
-  const steps = [
-    [
-      'Choose your level',
-      'Level 2 provides more guidance; Level 3 encourages independent exploration. Both use the same starter simulations.',
-    ],
-    [
-      'Explore the 3D result',
-      'Drag the 3D view to rotate it, use the wheel or pinch to zoom, and use the split-screen handle to resize.',
-    ],
-    [
-      'Connect the nodes',
-      'Choose a node OUT socket, then connect it to the correct input socket on another node.',
-    ],
-    [
-      'Read and edit equations',
-      'Open Maths, select Jump to node or Edit equation. Custom expressions use A and B.',
-    ],
-    [
-      'Try a solution',
-      'Use Working, Nearly or Broken in the test panel, then change values to see the result.',
-    ],
-    ['Save your work', 'Changes save locally. Export a graph as JSON or use optional cloud sync.'],
-  ]
-  const [title, body] = steps[Math.min(tutorialStep, steps.length - 1)]
-  return `<div class="tutorial-overlay"><section role="dialog" aria-modal="true" aria-label="Guided tutorial" class="tutorial-dialog"><small>Step ${tutorialStep + 1} of ${steps.length} · Level ${learningLevel}</small><h2>${esc(title)}</h2><p>${esc(body)}</p><div class="tutorial-controls"><button id="tour-prev" ${tutorialStep === 0 ? 'disabled' : ''}>Back</button><button id="tour-next">${tutorialStep === steps.length - 1 ? 'Finish' : 'Next'}</button><button id="tour-close">Skip tour</button></div></section></div>`
-}
-function showEarthPayoffs() {
-  if (day !== 1 && day !== 2) return
-  openEarthPayoffs({
+type PayoffOpener = (opts: {
+  day: number
+  level: LearningLevel
+  initial: number
+  graph: (id: string) => { nodes: Node[]; edges: Edge[] }
+  openGraph: (index: number) => void
+}) => void
+
+/** Shared launcher for the per-day payoff panels (Days 2–6). */
+function showDayPayoffs(opener: PayoffOpener, allowedDays: number[], closeFirst: boolean) {
+  if (!allowedDays.includes(day)) return
+  if (closeFirst && challengeWorkspace) closeMission(false)
+  opener({
     day,
     level: learningLevel,
     initial: selectedMissionChallenge,
@@ -1186,60 +1136,10 @@ function showEarthPayoffs() {
     },
   })
 }
-function showDay4Payoffs() {
-  if (day !== 3) return
-  if (challengeWorkspace) closeMission(false)
-  openDay4Payoffs({
-    day,
-    level: learningLevel,
-    initial: selectedMissionChallenge,
-    graph: id =>
-      challengeWorkspace && missionItems()[selectedMissionChallenge]?.id === id
-        ? { nodes, edges }
-        : loadChallengeGraph(localStorage, day, id, learningLevel) ||
-          newEarthChallengeGraph(id, learningLevel),
-    openGraph: index => {
-      openMission(index)
-      setView('nodes')
-    },
-  })
-}
-function showDay5Payoffs() {
-  if (day !== 4) return
-  if (challengeWorkspace) closeMission(false)
-  openDay5Payoffs({
-    day,
-    level: learningLevel,
-    initial: selectedMissionChallenge,
-    graph: id =>
-      challengeWorkspace && missionItems()[selectedMissionChallenge]?.id === id
-        ? { nodes, edges }
-        : loadChallengeGraph(localStorage, day, id, learningLevel) ||
-          newEarthChallengeGraph(id, learningLevel),
-    openGraph: index => {
-      openMission(index)
-      setView('nodes')
-    },
-  })
-}
-function showDay6Payoffs() {
-  if (day !== 5) return
-  if (challengeWorkspace) closeMission(false)
-  openDay6Payoffs({
-    day,
-    level: learningLevel,
-    initial: selectedMissionChallenge,
-    graph: id =>
-      challengeWorkspace && missionItems()[selectedMissionChallenge]?.id === id
-        ? { nodes, edges }
-        : loadChallengeGraph(localStorage, day, id, learningLevel) ||
-          newEarthChallengeGraph(id, learningLevel),
-    openGraph: index => {
-      openMission(index)
-      setView('nodes')
-    },
-  })
-}
+const showEarthPayoffs = () => showDayPayoffs(openEarthPayoffs, [1, 2], false)
+const showDay4Payoffs = () => showDayPayoffs(openDay4Payoffs, [3], true)
+const showDay5Payoffs = () => showDayPayoffs(openDay5Payoffs, [4], true)
+const showDay6Payoffs = () => showDayPayoffs(openDay6Payoffs, [5], true)
 function showStarPlay() {
   if (day !== 0) return
   if (challengeWorkspace) closeMission(false)
@@ -1268,44 +1168,10 @@ function showStarPlay() {
     onClose: () => render(),
   })
 }
-function showHelp() {
-  if (document.querySelector('#help-dialog')) return
-  const dialog = document.createElement('dialog')
-  dialog.id = 'help-dialog'
-  dialog.className = 'help-dialog'
-  dialog.setAttribute('aria-labelledby', 'help-heading')
-  const guidance =
-    learningLevel === 2
-      ? 'Follow the guided examples, connect the formula nodes, and adjust parameters.'
-      : 'Inspect the equations, explore variables, and check sensitivity and measurement uncertainty.'
-  dialog.innerHTML = `<div class="help-heading"><h2 id="help-heading">Creation Studio help</h2><button type="button" data-help-close aria-label="Close help" autofocus>✕</button></div><p><strong>${learningLevel === 2 ? 'Easy · Level 2' : 'Hard · Level 3'}</strong></p><p>${guidance}</p><dl><dt>Challenges</dt><dd>Open a challenge, connect its inputs and output, then adjust values to meet the target range. Your progress saves on this device.</dd><dt>Move and edit nodes</dt><dd>Drag a node card to move it. Click its ⓘ button for an explanation, parameters and calculated output.</dd><dt>Connect nodes</dt><dd>Click an OUT socket, then an input socket on the destination node.</dd><dt>Maths</dt><dd>Use Jump to node or Edit equation to explore the calculation. Custom expressions use A and B.</dd><dt>Workspace view</dt><dd>Choose Split, Full result or Full nodes. Drag the divider in Split view to resize the panels.</dd><dt>Explore and test</dt><dd>Open Settings to preview other days or restart the guided demo. Use Working, Nearly or Broken in the starter exercise to compare models.</dd></dl><p class="help-note">These are simplified educational models. Challenge guidance explains their assumptions and limitations.</p><button type="button" data-help-close>Got it</button>`
-  dialog
-    .querySelectorAll<HTMLButtonElement>('[data-help-close]')
-    .forEach(button => (button.onclick = () => dialog.close()))
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return
-    const rect = dialog.getBoundingClientRect()
-    if (
-      event.clientX < rect.left ||
-      event.clientX > rect.right ||
-      event.clientY < rect.top ||
-      event.clientY > rect.bottom
-    )
-      dialog.close()
-  })
-  dialog.addEventListener(
-    'close',
-    () => {
-      dialog.remove()
-      document.querySelector<HTMLButtonElement>('#show-help')?.focus()
-    },
-    { once: true },
-  )
-  document.body.append(dialog)
-  dialog.showModal()
-}
 function setupHelpAndTour() {
-  document.querySelector<HTMLButtonElement>('#show-help')?.addEventListener('click', showHelp)
+  document
+    .querySelector<HTMLButtonElement>('#show-help')
+    ?.addEventListener('click', () => showHelp(learningLevel))
   document.querySelector<HTMLButtonElement>('#restart-tour')?.addEventListener('click', () => {
     tutorialStep = 0
     render()
@@ -1319,7 +1185,7 @@ function setupHelpAndTour() {
     render()
   })
   document.querySelector<HTMLButtonElement>('#tour-next')?.addEventListener('click', () => {
-    tutorialStep = tutorialStep >= 5 ? -1 : tutorialStep + 1
+    tutorialStep = tutorialStep >= lastTourStep ? -1 : tutorialStep + 1
     render()
   })
 }
@@ -1439,7 +1305,7 @@ function render() {
     )
     .join(
       '',
-    )}</select><button id="show-help">? Help</button>${day === 0 ? '<button id="open-star-play">★ Play & replay</button>' : day === 1 || day === 2 ? '<button id="open-earth-payoffs">★ Live payoffs</button>' : day === 3 ? '<button id="open-day4-payoffs">★ Sun, Moon & Planets</button>' : day === 4 ? '<button id="open-day5-payoffs">★ Sea & Sky Life</button>' : day === 5 ? '<button id="open-day6-payoffs">★ Living World</button>' : ''}<details class="app-settings"><summary>⚙ Settings</summary><div class="settings-menu"><button id="restart-tour">▶ Demo</button><button id="account-toggle">☁ Account</button><button id="export" title="Export graph">⇩ Export</button><button id="reset">↺ Reset</button><label class="effects-option"><input type="checkbox" id="solar-effects" ${solarEffects ? 'checked' : ''}/> Animated solar effects</label><details><summary>Explore / Test days</summary><div class="settings-days">${stages.map((_, i) => `<button data-sandbox="${i}">Day ${i + 1}</button>`).join('')}</div><small>Preview only · no full-day credit</small></details></div></details></div></header><div id="account-panel" class="account-panel" hidden><div id="account-controls" class="account-controls"></div><p class="account-note">${esc(syncMessage)} · ${cloudConfigured ? 'Firebase available' : 'Firebase not configured'}</p></div><nav class="days">${stages.map((s, i) => `<button data-day="${i}" ${isUnlocked(i) ? '' : 'disabled aria-label="Day ' + (i + 1) + ' locked" title="Complete the previous day to unlock"'} class="${day === i ? 'active' : ''}">${isUnlocked(i) ? i + 1 : '🔒'}<span>${s.title.split('· ')[1]}</span></button>`).join('')}</nav><main class="view-${viewMode}" style="--split-percent:${splitPercent}%"><section class="universe"><div class="section-head"><div><span class="eyebrow">${esc(st.verse)}</span><h1>${esc(st.title)}</h1><p>${esc(st.mission)}</p></div><button id="play">${playing ? 'Ⅱ Pause' : '▶ Play'}</button></div><canvas id="sky" aria-label="Interactive 3D world. Drag to orbit, pinch or scroll to zoom."></canvas><button id="camera-reset" class="camera-reset" aria-label="Reset 3D camera">⟳</button>${day === 0 ? '' : worldMetricsPanel()}${day === 0 ? '' : challengeScorePanel()}${day === 0 ? '' : labPanel(day)}<div class="result" role="status" aria-live="polite"><span>${challengeWorkspace && day !== 0 ? 'MASTER DAY PREVIEW' : diagnostic.state === 'ready' ? 'LIVE RESULT' : diagnostic.state === 'incorrect' ? 'GRAPH NEEDS CORRECTION' : 'INCOMPLETE GRAPH'}</span><strong>${out === undefined ? (diagnostic.state === 'incorrect' ? 'Incorrect connections' : 'Awaiting connections') : format(out)}</strong><small>${esc(challengeWorkspace && day !== 0 ? 'Challenge edits are saved independently. Complete every challenge to finish the day’s classroom calculations.' : diagnostic.message)}</small>${diagnostic.state !== 'ready' ? `<button id="result-fix" type="button">Locate issue in nodes ↗</button>` : ''}</div></section><div id="split-divider" class="split-divider" role="separator" aria-label="Resize 3D result and node editor" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="80" aria-valuenow="${splitPercent}" tabindex="0"><span class="divider-grip">⋮⋮⋮ Drag to resize ⋮⋮⋮</span></div><section class="workshop"><div class="tabs">${(day === 3 ? (['challenges', 'nodes', 'maths', 'details', 'parameters', 'orbits'] as const) : (['challenges', 'nodes', 'maths', 'details', 'parameters'] as const)).map(x => `<button data-tab="${x}" class="${tab === x ? 'active' : ''}">${x === 'challenges' ? '✓ Challenges' : x === 'details' ? '★ Star details' : x === 'nodes' ? '◉ Nodes' : x === 'maths' ? '∑ Maths' : x === 'orbits' ? '◎ Orbits' : '⚙ Parameters'}</button>`).join('')}</div><div class="workspace${tab === 'nodes' ? ' node-workspace' : ''}">${tab === 'challenges' ? challengesView() : tab === 'details' ? starDetailsView() : tab === 'nodes' ? nodesView() : tab === 'maths' ? mathsView(ev.values, ev.errors) : tab === 'orbits' ? orbitsView() : paramsView()}</div></section></main><footer><span>${parentGraph ? 'Editing inside a formula group · use Back to save' : esc(st.goal)}</span><span>Tap output → input to connect · ${edges.length} wire(s)</span></footer>${tutorialStep >= 0 ? tutorialMarkup() : ''}${inspectorOpen ? nodeModalMarkup() : ''}`
+    )}</select><button id="show-help">? Help</button>${day === 0 ? '<button id="open-star-play">★ Play & replay</button>' : day === 1 || day === 2 ? '<button id="open-earth-payoffs">★ Live payoffs</button>' : day === 3 ? '<button id="open-day4-payoffs">★ Sun, Moon & Planets</button>' : day === 4 ? '<button id="open-day5-payoffs">★ Sea & Sky Life</button>' : day === 5 ? '<button id="open-day6-payoffs">★ Living World</button>' : ''}<details class="app-settings"><summary>⚙ Settings</summary><div class="settings-menu"><button id="restart-tour">▶ Demo</button><button id="account-toggle">☁ Account</button><button id="export" title="Export graph">⇩ Export</button><button id="reset">↺ Reset</button><label class="effects-option"><input type="checkbox" id="solar-effects" ${solarEffects ? 'checked' : ''}/> Animated solar effects</label><details><summary>Explore / Test days</summary><div class="settings-days">${stages.map((_, i) => `<button data-sandbox="${i}">Day ${i + 1}</button>`).join('')}</div><small>Preview only · no full-day credit</small></details></div></details></div></header><div id="account-panel" class="account-panel" hidden><div id="account-controls" class="account-controls"></div><p class="account-note">${esc(syncMessage)} · ${cloudConfigured ? 'Firebase available' : 'Firebase not configured'}</p></div><nav class="days">${stages.map((s, i) => `<button data-day="${i}" ${isUnlocked(i) ? '' : 'disabled aria-label="Day ' + (i + 1) + ' locked" title="Complete the previous day to unlock"'} class="${day === i ? 'active' : ''}">${isUnlocked(i) ? i + 1 : '🔒'}<span>${s.title.split('· ')[1]}</span></button>`).join('')}</nav><main class="view-${viewMode}" style="--split-percent:${splitPercent}%"><section class="universe"><div class="section-head"><div><span class="eyebrow">${esc(st.verse)}</span><h1>${esc(st.title)}</h1><p>${esc(st.mission)}</p></div><button id="play">${playing ? 'Ⅱ Pause' : '▶ Play'}</button></div><canvas id="sky" aria-label="Interactive 3D world. Drag to orbit, pinch or scroll to zoom."></canvas><button id="camera-reset" class="camera-reset" aria-label="Reset 3D camera">⟳</button>${day === 0 ? '' : worldMetricsPanel()}${day === 0 ? '' : challengeScorePanel()}${day === 0 ? '' : labPanel(day)}<div class="result" role="status" aria-live="polite"><span>${challengeWorkspace && day !== 0 ? 'MASTER DAY PREVIEW' : diagnostic.state === 'ready' ? 'LIVE RESULT' : diagnostic.state === 'incorrect' ? 'GRAPH NEEDS CORRECTION' : 'INCOMPLETE GRAPH'}</span><strong>${out === undefined ? (diagnostic.state === 'incorrect' ? 'Incorrect connections' : 'Awaiting connections') : format(out)}</strong><small>${esc(challengeWorkspace && day !== 0 ? 'Challenge edits are saved independently. Complete every challenge to finish the day’s classroom calculations.' : diagnostic.message)}</small>${diagnostic.state !== 'ready' ? `<button id="result-fix" type="button">Locate issue in nodes ↗</button>` : ''}</div></section><div id="split-divider" class="split-divider" role="separator" aria-label="Resize 3D result and node editor" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="80" aria-valuenow="${splitPercent}" tabindex="0"><span class="divider-grip">⋮⋮⋮ Drag to resize ⋮⋮⋮</span></div><section class="workshop"><div class="tabs">${(day === 3 ? (['challenges', 'nodes', 'maths', 'details', 'parameters', 'orbits'] as const) : (['challenges', 'nodes', 'maths', 'details', 'parameters'] as const)).map(x => `<button data-tab="${x}" class="${tab === x ? 'active' : ''}">${x === 'challenges' ? '✓ Challenges' : x === 'details' ? '★ Star details' : x === 'nodes' ? '◉ Nodes' : x === 'maths' ? '∑ Maths' : x === 'orbits' ? '◎ Orbits' : '⚙ Parameters'}</button>`).join('')}</div><div class="workspace${tab === 'nodes' ? ' node-workspace' : ''}">${tab === 'challenges' ? challengesView() : tab === 'details' ? starDetailsView() : tab === 'nodes' ? nodesView() : tab === 'maths' ? mathsView(ev.values, ev.errors) : tab === 'orbits' ? orbitsView() : paramsView()}</div></section></main><footer><span>${parentGraph ? 'Editing inside a formula group · use Back to save' : esc(st.goal)}</span><span>Tap output → input to connect · ${edges.length} wire(s)</span></footer>${tutorialStep >= 0 ? tutorialMarkup(tutorialStep, learningLevel) : ''}${inspectorOpen ? nodeModalMarkup() : ''}`
   const nextResult = document.querySelector<HTMLDetailsElement>('.node-result-details')
   if (nextResult && nextResult.dataset.challenge === openResult) nextResult.open = true
   setupSplitDivider()
@@ -1675,23 +1541,7 @@ function challengePanel(index: number) {
   const mission = creationChallenges[index]
   return `<details class="creation-mission" open><summary>☑ God's Mathematics — ${esc(mission.title)} · 0/${mission.items.length} validated</summary><p class="mission-note">Challenge roadmap: these tasks are not yet validated by the physics engine. Completing the existing graph exercise does not complete the day.</p><ol>${mission.items.map((item, i) => `<li><span class="challenge-status">◇</span> <span>${esc(item.name)}</span> <button type="button" data-explain="${index}:${i}" aria-label="Explain ${esc(item.name)}">ⓘ</button> ${item.dependsOn.length ? '<small>Requires previous challenge</small>' : ''}</li>`).join('')}</ol></details>`
 }
-function format(n: number) {
-  return Math.abs(n) > 1e5
-    ? n.toExponential(3)
-    : n.toLocaleString(undefined, { maximumFractionDigits: 3 })
-}
-function unit(d: number, v: number | undefined) {
-  return (
-    [
-      'THz · visible light approximately 400–700 nm',
-      v === 0 ? 'Ice' : v === 1 ? 'Liquid water' : 'Steam',
-      'm/s²',
-      'km/s · circular two-body approximation',
-      'W/m²',
-      'organisms after 80 time steps',
-    ][d] || ''
-  )
-}
+
 function isBuiltInNode(n: Node) {
   if (
     challengeWorkspace &&
@@ -2106,21 +1956,6 @@ function mathUI() {
           ?.scrollIntoView({ block: 'nearest' })
       }),
   )
-}
-function defaultGroup() {
-  return {
-    nodes: [
-      { id: 'a', kind: 'group-input' as const, op: 'input0', label: 'Input A', x: 20, y: 45 },
-      { id: 'b', kind: 'group-input' as const, op: 'input1', label: 'Input B', x: 20, y: 185 },
-      { id: 'sum', kind: 'formula' as const, op: 'add', label: 'A + B', x: 295, y: 95 },
-      { id: 'out', kind: 'output' as const, op: 'display', label: 'Group output', x: 580, y: 110 },
-    ],
-    edges: [
-      { from: 'a', to: 'sum', slot: 0 },
-      { from: 'b', to: 'sum', slot: 1 },
-      { from: 'sum', to: 'out', slot: 0 },
-    ],
-  }
 }
 function drawWires() {
   const svg = document.querySelector<SVGSVGElement>('#wires')
