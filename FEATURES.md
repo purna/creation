@@ -13,10 +13,13 @@ Use statuses: Planned, In progress, Implemented (unverified), Verified. A commit
 | Coupled world model / world quality scoring | Verified | Continuous 0–100 score; dimensions per v2.2 notes; known simplifications (fixed albedo, greenhouse offset, heuristic curves) | `src/simulations/challengeCriteria.test.ts` (124), `earthValidation.test.ts` (487), `earthLevels.test.ts` (179), `earthPayoffs.test.ts` (83), `day4/day5/day6Payoffs.test.ts` | — |
 | Restricted arithmetic parser for custom expressions | Verified | A/B numbers, parens, + − * / ^ only; no dynamic JS execution | `src/simulations/expression.test.ts` (4) | — |
 | Node inspector modal & split-view resize | Implemented (unverified) | Mobile dialog positions correctly; divider drag + keyboard resize persists 20–80% | Manual UI only | Add UI test or record manual walkthrough |
-| Local persistence (IndexedDB, legacy migration) | Implemented (unverified) | Saves under `before-adam-creation`; legacy `before-adam-v06-*` graphs migrate; offline behaviour preserved | Manual only; no automated test | Add persistence tests |
-| Cloud sync (Firebase Google/GitHub, upload/restore) | Implemented (unverified) | Works only when env vars configured; single `main` save per user; schema v2 | Manual only; `firestore.rules` restricts to owner | Test with real Firebase project; test offline/redirect fallback |
+| Local persistence (IndexedDB, legacy migration) | Implemented (unverified) | Saves under `before-adam-creation`; legacy `before-adam-v06-*` graphs migrate; offline behaviour preserved | `src/persistence/local.test.ts` (4, via fake-indexeddb); legacy migration still manual | Verify legacy localStorage migration end-to-end |
+| Cloud sync (Firebase Google/GitHub, upload/restore) | Implemented (unverified) | Works only when env vars configured; single `main` save per user; schema v2 | `src/persistence/cloud.test.ts` (12, mocked Firebase); `firestore.rules` restricts to owner | Test with a real Firebase project; test offline/redirect fallback |
 | PWA offline shell + update prompt | Implemented (unverified) | Service worker caches app shell and revisioned assets; update prompt on new version | `src/pwaUpdates.test.ts` (46); build-time cache stamping in `vite.config.ts` | Verify offline reload on deployed Pages build |
 | CI: tests + build on PR/push, Pages deploy on main | Verified | `npm ci && npm test && npm run build` green | `.github/workflows/verify.yml`, `deploy.yml`; latest run | Keep green |
 | A Level–specific challenge bank | Planned | Level 3 independent models beyond the shared engine | — | Per v2.0 notes; future work |
 
-Last full verification: `npm test` 1503 tests / 23 files passed; `npm run build` clean — see commit history for the run.
+Last full verification: `npm test` 1,524 tests / 26 files passed; `npm run build` clean — see commit history for the run.
+
+## Code style
+Prettier (`.prettierrc.json`: printWidth 100, no semicolons, single quotes) formats `src/**/*.{ts,css}`; run `npx prettier --write src` before committing. Shared UI helpers live in `src/ui/`.
