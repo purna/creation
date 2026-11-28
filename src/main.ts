@@ -1989,9 +1989,7 @@ function drawUniverse() {
     const complete =
       day === 0
         ? (g?.complete ?? false)
-        : day === 1 || day === 2
-          ? evaluateDayGraphs(day, masterWorkspace || { nodes, edges }, learningLevel).complete
-          : false
+        : evaluateDayGraphs(day, masterWorkspace || { nodes, edges }, learningLevel).complete
     const day2Graph = currentWorldGraphs()[2]
     const day2Complete = !!day2Graph && evaluateDayGraphs(1, day2Graph, learningLevel).complete
     world3d.update(day, t, g?.input?.radius ?? 1, g?.input?.coreMK ?? 15.7, complete, day2Complete)

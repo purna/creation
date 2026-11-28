@@ -54,6 +54,8 @@ Current release. Highlights of the interim releases (2.3–2.8) shipped without 
 - v1.5: SI dimension propagation for generic maths nodes, incompatible-addition flags, socket guidance, Vitest regression suite.
 
 ## Unreleased
+- Procedural world animations for all six days, built from the procedural-generation methods lab: fBm noise (star granulation, ocean shimmer, terrain), cellular-automata weather with wind advection, Voronoi tectonics/biomes, thermal-erosion terrain, random-walk rivers, flood-fill forest spread, L-system trees, boid fish/bird flocks, and a Kepler-accurate mini solar system on Day 4. Ambient animation always runs; richer payoff layers still unlock only on completion.
+- Difficulty data review: Level 2 stays guided with 3 hints and worked examples; Level 3 removes the prefilled nodes and adds real sensitivity/uncertainty analysis. No validator changes.
 - Review fixes: challenge-data drift guard test, persistence tests (fake-indexeddb + mocked Firebase), vendor chunk splitting (three/firebase), version-stamped service-worker cache, removal of committed Kilo Code agent artifacts, Prettier formatting across `src/`, and shared UI helpers extracted from `main.ts` (`src/ui/`).
 
 Record user-facing changes and important fixes here as they are implemented. Distinguish planned work from shipped changes.
