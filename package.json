@@ -10,10 +10,11 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@types/three": "^0.180.0",
+    "fake-indexeddb": "^6.2.8",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
-    "vitest": "^3.2.4",
-    "@types/three": "^0.180.0"
+    "vitest": "^3.2.4"
   },
   "dependencies": {
     "firebase": "^12.4.0",
