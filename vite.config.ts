@@ -17,4 +17,4 @@ function offlineRelease():Plugin{const pkg=JSON.parse(readFileSync(new URL('./pa
   this.emitFile({type:'asset',fileName:'sw.js',source});
  }
 }}
-export default defineConfig({base:'/creation/',plugins:[offlineRelease()],build:{rollupOptions:{output:{manualChunks:{three:['three'],'firebase-app':['firebase/app'],'firebase-auth':['firebase/auth'],'firebase-firestore':['firebase/firestore']}}},chunkSizeWarningLimit:600 /* firebase-firestore is a fixed vendor library; raise the warning floor rather than split it artificially */}});
+export default defineConfig({base:'/creation/',plugins:[offlineRelease()],test:{exclude:['unity/**','node_modules/**','dist/**']},build:{rollupOptions:{output:{manualChunks:{three:['three'],'firebase-app':['firebase/app'],'firebase-auth':['firebase/auth'],'firebase-firestore':['firebase/firestore']}}},chunkSizeWarningLimit:600 /* firebase-firestore is a fixed vendor library; raise the warning floor rather than split it artificially */}});
