@@ -19,6 +19,7 @@ Use statuses: Planned, In progress, Implemented (unverified), Verified. A commit
 | CI: tests + build on PR/push, Pages deploy on main | Verified | `npm ci && npm test && npm run build` green | `.github/workflows/verify.yml`, `deploy.yml`; latest run | Keep green |
 | Procedural per-day world animations | Implemented (verified visually) | Every day has a living 3D scene: fBm star + ocean, CA weather, eroded terrain with random-walk rivers, flood-fill forests and L-system trees, Kepler mini-solar-system, boid fish/bird flocks, Voronoi biomes + population swarm; payoff layers still gated on completion (no animation awards progress) | `procedural.test.ts` (13 pure-method tests); per-day browser walkthrough with screenshots | Watch mobile frame budget on low-end devices |
 | A Level–specific challenge bank | Planned | Level 3 independent models beyond the shared engine | — | Per v2.0 notes; future work |
+| Unity and OneJS Day 1 preview | In progress | Existing star validator drives an Orion stellar scene from OneJS | Preview source and scene bridge under `unity/Creation` | Import Orion and verify the preview in Unity Play mode |
 
 Last full verification: `npm test` 1,537 tests / 27 files passed; `npm run build` clean — see commit history for the run.
 

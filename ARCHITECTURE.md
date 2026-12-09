@@ -30,3 +30,7 @@ Prettier (`.prettierrc.json`: printWidth 100, no semicolons, single quotes) form
 
 ## Change policy
 Inspect the relevant files before editing; reuse existing services, keep changes scoped, document cross-module interfaces and migration impacts. Do not present unverified architecture as fact.
+
+## Unity prototype
+
+`unity/Creation` contains a separate Unity 6.3 URP project. Its OneJS Day 1 preview bundles `src/simulations/star.ts` directly and sends the stability result to `Creation.StarVisualBridge.TryPlayResult(bool)`. The bridge invokes scene events for Orion effects. The preview is exploratory and awards no assessment evidence. See [Unity setup and migration plan](unity/README.md).
