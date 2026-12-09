@@ -1,0 +1,10 @@
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/Builds/
+*.csproj
+*.sln
+/Assets/Scenes/Day1/App/app.js.txt
+/Assets/Scenes/Day1/App/app.js.txt.meta
