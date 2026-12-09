@@ -639,7 +639,7 @@ let splitPercent = Math.min(
   Math.max(20, Number(localStorage.getItem('creation-split-percent') || 50)),
 )
 let inspectorHelp = false
-let inspectorTab: 'learn' | 'edit' | 'output' = 'learn'
+let inspectorTab: 'learn' | 'edit' | 'output' | 'connect' = 'learn'
 let inspectorOpen = false
 let learningLevel: LearningLevel = localStorage.getItem('creation-learning-level') === '3' ? 3 : 2
 let tutorialStep = -1
@@ -969,7 +969,7 @@ function nodeModalMarkup() {
     .filter(e => e.to === n.id)
     .map(e => nodes.find(x => x.id === e.from)?.label || e.from)
   const formula = n.kind === 'formula' || n.kind === 'group'
-  return `<div class="node-modal-backdrop" id="node-modal-backdrop"><section class="node-modal" role="dialog" aria-modal="true" aria-labelledby="node-modal-heading"><div class="node-modal-heading"><h2 id="node-modal-heading">${esc(n.label)}</h2><button type="button" id="node-modal-close" aria-label="Close node editor">✕</button></div><div class="node-modal-tabs"><button type="button" id="node-modal-info" aria-pressed="${inspectorHelp}">ⓘ Learn about this node</button><button type="button" id="node-modal-edit" aria-pressed="${inspectorTab === 'edit'}">⚙ Edit parameters</button><button type="button" id="node-modal-output" aria-pressed="${inspectorTab === 'output'}">◉ Output</button></div>${
+  return `<div class="node-modal-backdrop" id="node-modal-backdrop"><section class="node-modal" role="dialog" aria-modal="true" aria-labelledby="node-modal-heading"><div class="node-modal-heading"><h2 id="node-modal-heading">${esc(n.label)}</h2><button type="button" id="node-modal-close" aria-label="Close node editor">✕</button></div><div class="node-modal-tabs"><button type="button" id="node-modal-info" aria-pressed="${inspectorHelp}">ⓘ Learn about this node</button><button type="button" id="node-modal-edit" aria-pressed="${inspectorTab === 'edit'}">⚙ Edit parameters</button><button type="button" id="node-modal-output" aria-pressed="${inspectorTab === 'output'}">◉ Output</button><button type="button" id="node-modal-connect" aria-pressed="${inspectorTab === 'connect'}">🔗 Connect</button></div>${
     inspectorTab === 'output'
       ? `<div class="node-modal-info"><h3>Calculated output</h3><p class="output-preview">${esc(nodeOutputPreview(n.id).message)}</p><h4>Required input connections</h4>${
           day === 0 && guideSteps.some(s => s.id === n.id)
@@ -984,7 +984,9 @@ function nodeModalMarkup() {
         }</div>`
       : inspectorTab === 'learn'
         ? `<div class="node-modal-info">${nodeLessonMarkup(n)}<p><strong>Node type:</strong> ${esc(n.kind)} · <strong>Operation:</strong> ${esc(n.op)}</p>${formula ? `<p><strong>Equation:</strong> ${esc(n.expression || n.expression || symbols[n.op] || n.op)}</p>` : ''}<p><strong>Inputs:</strong> ${inputs.length ? esc(inputs.join(', ')) : 'No connected inputs yet'}</p><p><strong>Output unit:</strong> ${esc(n.kind === 'number' ? canonicalNodeUnit(n) : n.unit || 'not specified')}</p><button type="button" id="node-modal-edit-cta">Edit parameters →</button></div>`
-        : `<form id="node-modal-form">${isBuiltInNode(n) ? `<div class="fixed-node-label"><strong>Node name</strong><span>${esc(n.label)}</span><small>Built-in scientific nodes have fixed names.</small></div>` : `<label>Node label<input name="label" required maxlength="100" value="${esc(n.label)}" /></label>`}${n.kind === 'number' ? `<label>Numeric value<input name="value" type="number" step="any" required value="${n.value ?? 0}" /></label>${nodeUnitField(n)}<p class="node-modal-tip">Adjust the value and press Apply. Changes update the connected simulation.</p>` : formula ? (isBuiltInNode(n) ? `<div class="fixed-node-label"><strong>Fixed scientific equation</strong><span>${esc(n.expression || symbols[n.op] || n.op)}</span><small>Inputs A and B are wired connections. Edit the connected input nodes, not this equation.</small></div>` : `<label>Operator<select name="operator">${[...(!['add', 'multiply', 'divide', 'sqrt', 'expression'].includes(n.op) ? [[n.op, symbols[n.op] || n.op]] : []), ['add', 'Add (+)'], ['multiply', 'Multiply (×)'], ['divide', 'Divide (÷)'], ['sqrt', 'Square root (√A)'], ['expression', 'Custom expression']].map(([op, title]) => `<option value="${op}" ${n.op === op ? 'selected' : ''}>${title}</option>`).join('')}</select></label><p id="node-input-hint">${n.op === 'sqrt' ? 'A is the input socket. Its value comes from a connected node.' : 'A and B are input sockets. Their values come from connected nodes.'}</p><label id="node-expression-field" ${n.op === 'expression' ? '' : 'hidden'}>Custom expression<input name="expression" value="${esc(n.expression || 'A+B')}" /></label>`) : `<p>This node has no numeric parameter. You can change its label and connected wires.</p>`}<div class="node-modal-actions"><button type="submit">Apply changes</button><button type="button" id="node-modal-cancel">Cancel</button></div></form>`
+        : inspectorTab === 'connect'
+          ? `<div class="node-modal-info">${nodeConnectionsMarkup(n)}</div>`
+          : `<form id="node-modal-form">${isBuiltInNode(n) ? `<div class="fixed-node-label"><strong>Node name</strong><span>${esc(n.label)}</span><small>Built-in scientific nodes have fixed names.</small></div>` : `<label>Node label<input name="label" required maxlength="100" value="${esc(n.label)}" /></label>`}${n.kind === 'number' ? `<label>Numeric value<input name="value" type="number" step="any" required value="${n.value ?? 0}" /></label>${nodeUnitField(n)}<p class="node-modal-tip">Adjust the value and press Apply. Changes update the connected simulation.</p>` : formula ? (isBuiltInNode(n) ? `<div class="fixed-node-label"><strong>Fixed scientific equation</strong><span>${esc(n.expression || symbols[n.op] || n.op)}</span><small>Inputs A and B are wired connections. Edit the connected input nodes, not this equation.</small></div>` : `<label>Operator<select name="operator">${[...(!['add', 'multiply', 'divide', 'sqrt', 'expression'].includes(n.op) ? [[n.op, symbols[n.op] || n.op]] : []), ['add', 'Add (+)'], ['multiply', 'Multiply (×)'], ['divide', 'Divide (÷)'], ['sqrt', 'Square root (√A)'], ['expression', 'Custom expression']].map(([op, title]) => `<option value="${op}" ${n.op === op ? 'selected' : ''}>${title}</option>`).join('')}</select></label><p id="node-input-hint">${n.op === 'sqrt' ? 'A is the input socket. Its value comes from a connected node.' : 'A and B are input sockets. Their values come from connected nodes.'}</p><label id="node-expression-field" ${n.op === 'expression' ? '' : 'hidden'}>Custom expression<input name="expression" value="${esc(n.expression || 'A+B')}" /></label>`) : `<p>This node has no numeric parameter. You can change its label and connected wires.</p>`}<div class="node-modal-actions"><button type="submit">Apply changes</button><button type="button" id="node-modal-cancel">Cancel</button></div></form>`
   }</section></div>`
 }
 function setupNodeModal() {
@@ -1012,6 +1014,41 @@ function setupNodeModal() {
     inspectorTab = 'output'
     render()
   })
+  document
+    .querySelector<HTMLButtonElement>('#node-modal-connect')
+    ?.addEventListener('click', () => {
+      inspectorHelp = false
+      inspectorTab = 'connect'
+      render()
+    })
+  document
+    .querySelectorAll<HTMLInputElement>(
+      '#node-modal-backdrop input[type="radio"][name^="node-conn-in-"]',
+    )
+    .forEach(radio =>
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return
+        const n = nodes.find(x => x.id === selected)
+        if (!n) return
+        const from = radio.value
+        if (!from) {
+          edges = edges.filter(e => !(e.to === n.id && e.slot === Number(radio.dataset.slot)))
+          save()
+          render()
+          return
+        }
+        applyConnection(from, n.id, Number(radio.dataset.slot))
+      }),
+    )
+  document
+    .querySelectorAll<HTMLInputElement>('#node-modal-backdrop input[data-conn-out]')
+    .forEach(box =>
+      box.addEventListener('change', () => {
+        const n = nodes.find(x => x.id === selected)
+        if (!n || !box.dataset.to) return
+        applyConnection(n.id, box.dataset.to, Number(box.dataset.slot), box.checked)
+      }),
+    )
   document.querySelector<HTMLButtonElement>('#node-modal-edit-cta')?.addEventListener('click', edit)
   const operatorSelect = document.querySelector<HTMLSelectElement>(
     '#node-modal-form [name="operator"]',
@@ -1607,6 +1644,97 @@ function pendingTargets() {
         )
         .filter(item => item.to !== pending)
 }
+function nodeConnectionsMarkup(n: Node) {
+  const slotCount =
+    n.kind === 'number' || n.kind === 'group-input'
+      ? 0
+      : n.kind === 'output'
+        ? 1
+        : (arity[n.op] ?? 1)
+  const guide = day === 0 ? guideSteps.find(s => s.id === n.id) : null
+  const sources = nodes.filter(x => x.kind !== 'output' && x.id !== n.id)
+  const targets = nodes
+    .filter(x => x.id !== n.id && x.kind !== 'number' && x.kind !== 'group-input')
+    .flatMap(x =>
+      Array.from({ length: x.kind === 'output' ? 1 : (arity[x.op] ?? 1) }, (_, slot) => ({
+        id: x.id,
+        label: x.label,
+        slot,
+      })),
+    )
+  const inputBlock = slotCount
+    ? `<h4>Inputs — pick one source per socket</h4>${Array.from(
+        { length: slotCount },
+        (_, slot) => {
+          const current = edges.find(e => e.to === n.id && e.slot === slot)?.from
+          const expected = guide?.inputs[slot]?.unit
+            ? ` · expects ${esc(guide!.inputs[slot].unit)}`
+            : ''
+          const options = sources
+            .map(
+              s =>
+                `<label class="connect-choice"><input type="radio" name="node-conn-in-${slot}" data-slot="${slot}" value="${esc(s.id)}" ${current === s.id ? 'checked' : ''}/><span>${esc(s.label)}</span></label>`,
+            )
+            .join('')
+          return `<fieldset class="connect-group"><legend>Input ${slot + 1}${expected}</legend><label class="connect-choice"><input type="radio" name="node-conn-in-${slot}" data-slot="${slot}" value="" ${current ? '' : 'checked'}/><span>Not connected</span></label>${options}</fieldset>`
+        },
+      ).join('')}`
+    : n.kind === 'output'
+      ? ''
+      : '<p class="node-modal-tip">This node has no input sockets.</p>'
+  const outputBlock =
+    n.kind === 'output'
+      ? ''
+      : `<h4>Output — this result can feed many nodes</h4>${
+          targets.length
+            ? targets
+                .map(t => {
+                  const wired = edges.some(
+                    e => e.from === n.id && e.to === t.id && e.slot === t.slot,
+                  )
+                  return `<label class="connect-choice"><input type="checkbox" data-conn-out="1" data-to="${esc(t.id)}" data-slot="${t.slot}" ${wired ? 'checked' : ''}/><span>${esc(t.label)} · input ${t.slot + 1}</span></label>`
+                })
+                .join('')
+            : '<p class="node-modal-tip">No other node has an input socket to connect to.</p>'
+        }`
+  return `<h3>Connections</h3>${inputBlock}${outputBlock}<p class="node-modal-tip">Changes apply immediately and redraw the wires on the graph.</p>`
+}
+
+function applyConnection(from: string, to: string, slot: number, make = true) {
+  if (from === to) return
+  if (!make) {
+    edges = edges.filter(e => !(e.from === from && e.to === to && e.slot === slot))
+    save()
+    render()
+    return
+  }
+  if (day === 0 && !parentGraph) {
+    const verdict = connectionFeedback(nodes, edges, from, to, slot)
+    if (!verdict.ok) {
+      connectionNotice = verdict.message
+      alert(verdict.message)
+      render()
+      return
+    }
+    edges = edges.filter(e => !(e.to === to && e.slot === slot))
+    edges.push({ from, to, slot })
+    guideIndex = nextGuideStep(edges)
+    focusedChallenge = guideSteps[guideIndex]?.id || null
+  } else {
+    const next = edges.filter(e => !(e.to === to && e.slot === slot)).concat({ from, to, slot })
+    const dim = checkDimensions(nodes, next)
+    if (dim.errors.length) {
+      connectionNotice = dim.errors[0]
+      alert(dim.errors[0])
+      render()
+      return
+    }
+    edges = next
+  }
+  save()
+  render()
+}
+
 function connectSelected(to: string, slot: number) {
   if (!pending || to === pending) return
   const from = pending
@@ -1664,7 +1792,7 @@ function nodesView() {
   const visible = focusIds()
   const shown = visible ? nodes.filter(n => visible.has(n.id)) : nodes
   const step = focusedChallenge ? guideSteps.find(s => s.id === focusedChallenge) : null
-  return `${challengeWorkspace && (day === 1 || day === 2) ? '<details class="earth-payoff-details" open><summary>Live challenge payoff</summary>' + earthPayoffMarkup(missionItems()[selectedMissionChallenge].id, { nodes, edges }, learningLevel) + '</details>' : ''}${challengeWorkspace && day === 3 ? '<details class="day4-payoff-details" open><summary>Live challenge payoff</summary>' + day4PayoffMarkup(missionItems()[selectedMissionChallenge].id, { nodes, edges }, learningLevel) + '</details>' : ''}${challengeWorkspace && day === 4 ? '<details class="day5-payoff-details" open><summary>Live challenge payoff</summary>' + day5PayoffMarkup(missionItems()[selectedMissionChallenge].id, { nodes, edges }, learningLevel) + '</details>' : ''}${challengeWorkspace && day === 5 ? '<details class="day6-payoff-details" open><summary>Live challenge payoff</summary>' + day6PayoffMarkup(missionItems()[selectedMissionChallenge].id, { nodes, edges }, learningLevel) + '</details>' : ''}<div class="node-tools${challengeWorkspace ? ' challenge-node-tools' : ''}">${challengeWorkspace ? `<button id="close-mission" type="button" aria-label="Save and return to challenges" title="Save and return to challenges">← Challenges</button><strong class="active-challenge-title">${esc(missionItems()[selectedMissionChallenge]?.title || 'Challenge')}</strong>` : ''}${challengeWorkspace ? challengeFeedback(selectedMissionChallenge, { nodes, edges }, 'incomplete', true) : ''}${day === 0 && !parentGraph && !challengeWorkspace ? `<div class="challenge-picker"><label for="focus-challenge">Maths challenge</label><select id="focus-challenge"><option value="all" ${!focusedChallenge ? 'selected' : ''}>Master graph · All nodes</option>${guideSteps.map((s, i) => `<option value="${s.id}" ${focusedChallenge === s.id ? 'selected' : ''}>${i + 1}. ${esc(s.title)}</option>`).join('')}</select><small>${step ? esc(step.explanation) : 'Advanced: all interconnected equations'}</small></div>` : ''}${learningLevel === 3 ? '<button id="open-node-builder" type="button">⚙ Build physics node</button>' : ''}<select id="palette"><option value="">+ Add node…</option>${[...(challengeWorkspace && learningLevel === 3 && day > 0 && day < 6 ? ['challenge-a', 'challenge-b', 'challenge-formula'] : []), 'constant', 'group', 'add', 'multiply', 'divide', 'sqrt', ...Object.keys(arity).filter(x => !['add', 'multiply', 'divide', 'sqrt', 'group'].includes(x))].map(x => `<option value="${x}">${esc(x === 'constant' ? 'Number' : x === 'group' ? 'Formula group' : x === 'challenge-a' ? 'Challenge input A' : x === 'challenge-b' ? 'Challenge input B' : x === 'challenge-formula' ? 'Challenge formula' : symbols[x] || x)}</option>`).join('')}</select><button id="tidy-graph" title="Arrange nodes without changing connections">▦ Tidy layout</button><details class="advanced-node-tools"><summary>More tools</summary><button id="auto">Auto-wire example</button><button id="clear">Clear wires</button></details>${parentGraph ? '<button id="back-group">← Back to universe graph</button>' : ''}<span class="helper${challengeWorkspace && !pending ? ' quiet-hint' : ''}">${pending ? 'Selected ' + esc(nodes.find(n => n.id === pending)?.label || pending) + '. Choose a destination below.' : 'Tap OUT to inspect a result, or connect it to a highlighted input'}</span>${outputSelectionPanel()}</div><div class="graph-scroll"><div class="graph" id="graph"><svg id="wires"></svg>${shown.map((node, index) => `<article class="node ${selected === node.id ? 'selected' : ''} ${day === 0 && guideSteps[guideIndex]?.id === node.id ? 'guide-target' : ''}" data-node="${node.id}" style="left:${visible ? (index % 2 === 0 ? 20 : 285) : node.x}px;top:${visible ? Math.floor(index / 2) * 155 + 20 : node.y}px"><div class="node-title" data-drag="${node.id}"><span>${node.kind === 'number' ? '▣' : node.kind === 'group-input' ? '↪' : node.kind === 'group' ? '▤' : node.kind === 'output' ? '◈' : 'ƒ'}</span>${esc(node.label)}<button data-select="${node.id}" title="Explain and edit node" aria-label="Explain and edit ${esc(node.label)}">ⓘ</button></div><div class="ports">${node.kind !== 'number' && node.kind !== 'group-input' ? Array.from({ length: node.kind === 'output' ? 1 : (arity[node.op] ?? 1) }, (_, i) => `<button class="port in ${pending && pendingTargets().some(t => t.to === node.id && t.slot === i) ? 'port-compatible' : ''} ${pending && !pendingTargets().some(t => t.to === node.id && t.slot === i) ? 'port-incompatible' : ''}" data-in="${node.id}" data-slot="${i}" aria-label="Connect input ${i + 1}${day === 0 ? ' expected ' + (guideSteps.find(s => s.id === node.id)?.inputs[i]?.unit || '') : ''}">● <small>${i === 0 ? 'A' : 'B'}</small></button>`).join('') : '<span class="port-label">Parameter</span>'}${node.kind !== 'output' ? `<button class="port out ${pending === node.id ? 'pending' : ''}" data-out="${node.id}" aria-label="Select output">OUT ●</button>` : ''}</div>${node.kind === 'formula' || node.kind === 'group' ? `<div class="node-reading" role="status">${calculated.values[node.id] === undefined ? '◷ Connect inputs to calculate' : '✓ Output: ' + format(calculated.values[node.id]) + (node.unit ? ' ' + esc(node.unit) : '')}</div>` : ''}<div class="node-meta">${node.kind === 'number' ? format(node.value || 0) + (node.unit ? ' ' + node.unit : '') : node.kind === 'group-input' ? 'Parent graph input' : node.kind === 'formula' || node.kind === 'group' ? esc(symbols[node.op] || node.op) + (node.unit ? ' · ' + esc(node.unit) : '') : 'Simulation'}</div></article>`).join('')}</div></div>`
+  return `${challengeWorkspace && (day === 1 || day === 2) ? '<details class="earth-payoff-details" open><summary>Live challenge payoff</summary>' + earthPayoffMarkup(missionItems()[selectedMissionChallenge].id, { nodes, edges }, learningLevel) + '</details>' : ''}${challengeWorkspace && day === 3 ? '<details class="day4-payoff-details" open><summary>Live challenge payoff</summary>' + day4PayoffMarkup(missionItems()[selectedMissionChallenge].id, { nodes, edges }, learningLevel) + '</details>' : ''}${challengeWorkspace && day === 4 ? '<details class="day5-payoff-details" open><summary>Live challenge payoff</summary>' + day5PayoffMarkup(missionItems()[selectedMissionChallenge].id, { nodes, edges }, learningLevel) + '</details>' : ''}${challengeWorkspace && day === 5 ? '<details class="day6-payoff-details" open><summary>Live challenge payoff</summary>' + day6PayoffMarkup(missionItems()[selectedMissionChallenge].id, { nodes, edges }, learningLevel) + '</details>' : ''}<div class="node-tools${challengeWorkspace ? ' challenge-node-tools' : ''}">${challengeWorkspace ? `<button id="close-mission" type="button" aria-label="Save and return to challenges" title="Save and return to challenges">← Challenges</button><strong class="active-challenge-title">${esc(missionItems()[selectedMissionChallenge]?.title || 'Challenge')}</strong>` : ''}${challengeWorkspace ? challengeFeedback(selectedMissionChallenge, { nodes, edges }, 'incomplete', true) : ''}${day === 0 && !parentGraph && !challengeWorkspace ? `<div class="challenge-picker"><label for="focus-challenge">Maths challenge</label><select id="focus-challenge"><option value="all" ${!focusedChallenge ? 'selected' : ''}>Master graph · All nodes</option>${guideSteps.map((s, i) => `<option value="${s.id}" ${focusedChallenge === s.id ? 'selected' : ''}>${i + 1}. ${esc(s.title)}</option>`).join('')}</select><small>${step ? esc(step.explanation) : 'Advanced: all interconnected equations'}</small></div>` : ''}${learningLevel === 3 ? '<button id="open-node-builder" type="button">⚙ Build physics node</button>' : ''}<select id="palette"><option value="">+ Add node…</option>${[...(challengeWorkspace && learningLevel === 3 && day > 0 && day < 6 ? ['challenge-a', 'challenge-b', 'challenge-formula'] : []), 'constant', 'group', 'add', 'multiply', 'divide', 'sqrt', ...Object.keys(arity).filter(x => !['add', 'multiply', 'divide', 'sqrt', 'group'].includes(x))].map(x => `<option value="${x}">${esc(x === 'constant' ? 'Number' : x === 'group' ? 'Formula group' : x === 'challenge-a' ? 'Challenge input A' : x === 'challenge-b' ? 'Challenge input B' : x === 'challenge-formula' ? 'Challenge formula' : symbols[x] || x)}</option>`).join('')}</select><button id="tidy-graph" title="Arrange nodes without changing connections">▦ Tidy layout</button><details class="advanced-node-tools"><summary>More tools</summary><button id="auto">Auto-wire example</button><button id="clear">Clear wires</button></details>${parentGraph ? '<button id="back-group">← Back to universe graph</button>' : ''}<span class="helper${challengeWorkspace && !pending ? ' quiet-hint' : ''}">${pending ? 'Selected ' + esc(nodes.find(n => n.id === pending)?.label || pending) + '. Choose a destination below.' : 'Tap OUT to inspect a result, or connect it to a highlighted input'}</span>${outputSelectionPanel()}</div><div class="graph-scroll"><div class="graph" id="graph"><svg id="wires"></svg>${shown.map((node, index) => `<article class="node ${selected === node.id ? 'selected' : ''} ${day === 0 && guideSteps[guideIndex]?.id === node.id ? 'guide-target' : ''}" data-node="${node.id}" style="left:${visible ? (index % 2 === 0 ? 20 : 285) : node.x}px;top:${visible ? Math.floor(index / 2) * 155 + 20 : node.y}px"><div class="node-title" data-drag="${node.id}"><span>${node.kind === 'number' ? '▣' : node.kind === 'group-input' ? '↪' : node.kind === 'group' ? '▤' : node.kind === 'output' ? '◈' : 'ƒ'}</span>${esc(node.label)}<button data-select="${node.id}" title="Explain and edit node" aria-label="Explain and edit ${esc(node.label)}">ⓘ</button></div><div class="ports"><div class="port-ins">${node.kind !== 'number' && node.kind !== 'group-input' ? Array.from({ length: node.kind === 'output' ? 1 : (arity[node.op] ?? 1) }, (_, i) => `<button class="port in ${pending && pendingTargets().some(t => t.to === node.id && t.slot === i) ? 'port-compatible' : ''} ${pending && !pendingTargets().some(t => t.to === node.id && t.slot === i) ? 'port-incompatible' : ''}" data-in="${node.id}" data-slot="${i}" aria-label="Connect input ${i + 1}${day === 0 ? ' expected ' + (guideSteps.find(s => s.id === node.id)?.inputs[i]?.unit || '') : ''}"><span class="socket-dot" aria-hidden="true"></span><small>${i === 0 ? 'A' : 'B'}</small></button>`).join('') : '<span class="port-label">Parameter</span>'}</div><div class="port-out">${node.kind !== 'output' ? `<button class="port out ${pending === node.id ? 'pending' : ''}" data-out="${node.id}" aria-label="Select output">OUT <span class="socket-dot" aria-hidden="true"></span></button>` : ''}</div></div>${node.kind === 'formula' || node.kind === 'group' ? `<div class="node-reading" role="status">${calculated.values[node.id] === undefined ? '◷ Connect inputs to calculate' : '✓ Output: ' + format(calculated.values[node.id]) + (node.unit ? ' ' + esc(node.unit) : '')}</div>` : ''}<div class="node-meta">${node.kind === 'number' ? format(node.value || 0) + (node.unit ? ' ' + node.unit : '') : node.kind === 'group-input' ? 'Parent graph input' : node.kind === 'formula' || node.kind === 'group' ? esc(symbols[node.op] || node.op) + (node.unit ? ' · ' + esc(node.unit) : '') : 'Simulation'}</div></article>`).join('')}</div></div>`
 }
 function mathsView(values: Record<string, number>, errors: string[]) {
   const dims = checkDimensions(nodes, edges)
@@ -1968,11 +2096,16 @@ function drawWires() {
       b = graph.querySelector<HTMLElement>(`[data-in="${edge.to}"][data-slot="${edge.slot}"]`)
     if (!a || !b) continue
     const ar = a.getBoundingClientRect(),
-      br = b.getBoundingClientRect(),
-      x1 = ar.right - gr.left,
-      y1 = ar.top + ar.height / 2 - gr.top,
-      x2 = br.left - gr.left,
-      y2 = br.top + br.height / 2 - gr.top
+      br = b.getBoundingClientRect()
+    // wires terminate at the connector dots on the node edges when present
+    const aDot = a.querySelector<HTMLElement>('.socket-dot'),
+      bDot = b.querySelector<HTMLElement>('.socket-dot')
+    const ad = aDot?.getBoundingClientRect(),
+      bd = bDot?.getBoundingClientRect()
+    const x1 = (ad ? ad.left + ad.width / 2 : ar.right) - gr.left,
+      y1 = (ad ? ad.top + ad.height / 2 : ar.top + ar.height / 2) - gr.top,
+      x2 = (bd ? bd.left + bd.width / 2 : br.left) - gr.left,
+      y2 = (bd ? bd.top + bd.height / 2 : br.top + br.height / 2) - gr.top
     svg.innerHTML += `<path d="M${x1},${y1} C${x1 + 65},${y1} ${x2 - 65},${y2} ${x2},${y2}" stroke="#67c6ff" stroke-width="3" fill="none"/>`
   }
 }

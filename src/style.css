@@ -2864,3 +2864,83 @@ main.view-split > .workshop {
     flex-basis: 100%;
   }
 }
+
+/* v2.9: Blender-style connector sockets on node edges */
+.node {
+  overflow: visible;
+}
+.node-title {
+  border-radius: 10px 10px 0 0;
+}
+.ports {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+}
+.port-ins {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-left: 12px;
+}
+.port-out {
+  display: flex;
+  align-items: center;
+  padding-right: 12px;
+}
+.ports .port {
+  margin: 0;
+}
+.port-ins .port.in {
+  margin-left: -12px;
+}
+.port-out .port.out {
+  margin-right: -12px;
+}
+.socket-dot {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #0b1830;
+  border: 3px solid currentColor;
+  pointer-events: none;
+}
+.port.in .socket-dot {
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+.port.out .socket-dot {
+  right: 0;
+  transform: translate(50%, -50%);
+}
+
+/* v2.9: connection editor in the node dialog */
+.connect-group {
+  border: 1px solid #344b6b;
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin: 0 0 10px;
+}
+.connect-group legend {
+  font-size: 12px;
+  color: #9eb2d2;
+  padding: 0 4px;
+}
+.connect-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.connect-choice input {
+  width: 16px;
+  height: 16px;
+  accent-color: #67c6ff;
+}
