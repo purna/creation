@@ -1,14 +1,15 @@
 # Creation for Unity
 
-The first milestone is Day 1’s star lab on desktop, using Unity 6.3 URP and OneJS 3.9.19. Open the project from this checkout so the OneJS source can import Creation’s shared TypeScript validator.
+The preview contains six starter labs for desktop, using Unity 6.3 URP and OneJS 3.9.19. Open the project from this checkout so the OneJS source can import Creation’s shared TypeScript graph engine and validators.
 
 ## Open the preview
 
 1. Open `unity/Creation` in Unity Hub with Unity 6000.3.8f1. Let Package Manager resolve OneJS from GitHub and let Unity finish importing. Have Node.js 18 or later and npm available to Unity. The manifest pins OneJS to `v3.9.19`; bump that tag to upgrade, and restart the editor after updating (3.9.x changes the native library).
 2. Select **Creation → Open Day 1 Preview**. This creates `Assets/Scenes/Day1.unity` with a camera and a **Star Visuals** object on first run.
 3. Create a root GameObject named **App**, add **JSRunner**, click **Initialize Project**, and save the scene. The preview entry point is already at `Assets/Scenes/Day1/App/~/index.tsx`. OneJS generates the remaining project files and the bundle around it.
-4. Enter Play mode. Select **Solar reference**, then **Run star check**. Expect a stable result and a thermal residual of 0.0%. Select **Cooler core** and run again. Expect an unstable result and a larger residual. Check the Console for interop or bundle errors.
-5. Import licensed [ORION](https://assetstore.unity.com/packages/tools/level-design/orion-space-scene-generation-framework-206113) via **Window → Package Management → Package Manager → My Assets**. Start with a working URP stellar example and bring its configured effect and camera requirements into Day 1. Wire **On Stable** and **On Unstable** on **Star Visuals** to the chosen prefab’s controls, or use Unity Timeline directors to drive those effects. The starter camera currently renders a plain background. Keep the vendor files local while prototyping.
+4. Enter Play mode. On Day 1, select **Working** and **Run check**. Expect **Stable star graph**. Switch to **A Level** and run again to see the ten robustness scenarios. Try **Broken**, or disconnect a formula input and rerun to see the failed checks. **Replay visual** repeats the most recent Day 1 result.
+5. Select Days 2–6 and run their **Working** presets to check each starter calculation. Use **Reset lab** to clear the wiring, select an input slot to connect a source, and edit the numeric fields to test different values. Labs retain edits when switching days during the current session. Starter checks award no progression or assessment evidence.
+6. Import licensed [ORION](https://assetstore.unity.com/packages/tools/level-design/orion-space-scene-generation-framework-206113) via **Window → Package Management → Package Manager → My Assets**. Start with a working URP stellar example and bring its configured effect and camera requirements into Day 1. Wire **On Stable** and **On Unstable** on **Star Visuals** to the chosen prefab’s controls, or use Unity Timeline directors to drive those effects. The starter camera currently renders a plain background. Keep the vendor files local while prototyping.
 
 [OneJS installation and troubleshooting](https://onejs.com/docs/quickstart)
 
@@ -16,7 +17,7 @@ The first milestone is Day 1’s star lab on desktop, using Unity 6.3 URP and On
 
 | Milestone | Work | Acceptance |
 | --- | --- | --- |
-| Day 1 preview | Run the shared one-zone validator from OneJS and route both outcomes through the scene bridge. Bind an Orion stellar effect and add replay. | Both presets show the expected result. Each run plays the corresponding Orion visual. Repeated runs replay without stacking effects. |
+| Day 1 preview | Run the shared star graph validator from OneJS and replay both outcomes through the scene bridge. Bind an Orion stellar effect. | Working and broken presets show the expected results. Each run plays the corresponding Orion visual. Repeated runs replay without stacking effects. |
 | Day 1 full lab | Port the graph editor and challenge flow to OneJS UI Toolkit. Reuse the node definitions, graph engine, level-aware validation and evidence generation. | The same GCSE and A Level fixtures pass and fail in web and Unity. Pointer and touch graph editing work. Preview presets award no progress. |
 | Days 2–4 | Map water, atmosphere and land to Orion planet, cloud and atmosphere effects. Drive the Day 4 Sun, Moon and planets from the existing orbital calculations. | Completion and replay match the existing gates. Measured graph outputs drive scene values through a documented units conversion. |
 | Days 5–6 | Use Orion for the planetary view. Build sea, sky and living-world visuals in Unity for effects outside Orion’s space toolkit. | Each payoff matches its learning objective and runs within the target device’s frame budget. |

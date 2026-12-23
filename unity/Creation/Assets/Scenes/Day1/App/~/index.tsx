@@ -1,70 +1,286 @@
-import { Button, Label, render, View } from 'onejs-react'
+import { Button, Label, render, ScrollView, TextField, View } from 'onejs-react'
 import { useState } from 'react'
+import { stages, type Edge, type Node } from '../../../../../../../src/model'
 import {
-  defaultStar,
-  validateStar,
-  type StarResult,
-} from '../../../../../../../src/simulations/star'
+  labCheck,
+  labPreset,
+  labSpec,
+  type Preset,
+} from '../../../../../../../src/simulations/dayLabs'
+import { makeDay1Demo } from '../../../../../../../src/simulations/demoPresets'
+import {
+  checkStarGraphAtLevel,
+  newStarChallengeGraph,
+  STAR_FORMULAS,
+} from '../../../../../../../src/simulations/starGraph'
 
-const presets = [
-  { label: 'Solar reference', input: defaultStar },
-  { label: 'Cooler core', input: { ...defaultStar, coreMK: 12 } },
+type Slot = Pick<Edge, 'to' | 'slot'>
+type Graph = { nodes: Node[]; edges: Edge[]; drafts?: Record<string, string> }
+type Feedback = { passed: boolean; summary: string; details: string[] }
+
+const dayNames = ['Light', 'Sky & Water', 'Land', 'Sun & Moon', 'Sea & Sky', 'Living World']
+const presets: [Preset, string][] = [
+  ['working', 'Working'],
+  ['nearly', 'Near miss'],
+  ['broken', 'Broken'],
 ]
+const ink = '#e3edff'
+const muted = '#b6cae6'
+const button = { minHeight: 34, marginBottom: 4 }
+const wrap = { whiteSpace: 'normal' as const, color: muted }
+const row = { flexDirection: 'row' as const, flexWrap: 'wrap' as const }
+const card = { backgroundColor: '#182944', padding: 10, marginBottom: 8 }
+const selectedButton = { ...button, backgroundColor: '#355783', color: '#ffffff' }
 
-function StarPreview() {
-  const [selected, setSelected] = useState(0)
-  const [result, setResult] = useState<StarResult | null>(null)
+function starter(day: number): Graph {
+  return day === 0 ? newStarChallengeGraph() : { nodes: stages[day].nodes, edges: [] }
+}
+
+function inputCount(day: number, graph: Graph, node: Node) {
+  if (node.kind === 'output') return 1
+  if (day === 0) return STAR_FORMULAS.find(formula => formula.id === node.id)?.inputs.length ?? 0
+  return graph.nodes.filter(input => input.kind === 'number').length
+}
+
+function validate(day: number, graph: Graph, level: 2 | 3): Feedback {
+  if (graph.nodes.some(node => node.kind === 'number' && !Number.isFinite(node.value))) {
+    return { passed: false, summary: 'Enter a valid number in every input.', details: [] }
+  }
+  if (day !== 0) {
+    const result = labCheck(day, graph.nodes, graph.edges)
+    return {
+      passed: result.passed,
+      summary: result.reason,
+      details: Number.isFinite(result.value) ? [`Output: ${result.value?.toPrecision(4)}`] : [],
+    }
+  }
+  const result = checkStarGraphAtLevel(graph.nodes, graph.edges, level)
+  const details = result.checks.map(
+    check => `${check.passed ? 'Pass' : 'Review'} · ${check.detail}`,
+  )
+  if (result.robustness) {
+    details.push(
+      result.robustness.passed
+        ? `A Level robustness passed across ${result.robustness.scenarios} scenarios.`
+        : 'A Level requires a stable graph under measurement variation.',
+    )
+  }
+  return {
+    passed: result.complete,
+    summary: result.complete
+      ? 'Stable star graph'
+      : 'Review the graph connections and star checks.',
+    details: [...result.errors, ...details],
+  }
+}
+
+function LabWorkspace() {
+  const [day, setDay] = useState(0)
+  const [level, setLevel] = useState<2 | 3>(2)
+  const [graphs, setGraphs] = useState<Graph[]>(() => dayNames.map((_, index) => starter(index)))
+  const [slot, selectSlot] = useState<Slot | null>(null)
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [sceneMessage, setSceneMessage] = useState('')
-  const preset = presets[selected]
+  const graph = graphs[day]
+  const spec = labSpec(day)
+
+  function clearResult() {
+    setFeedback(null)
+    setSceneMessage('')
+  }
+
+  function updateGraph(next: Graph) {
+    setGraphs(current => current.map((entry, index) => (day === index ? next : entry)))
+    clearResult()
+  }
+
+  function resetGraph(next: Graph) {
+    updateGraph(next)
+    selectSlot(null)
+  }
+
+  function changeValue(node: Node, raw: string) {
+    const value = raw.trim() ? Number(raw) : NaN
+    updateGraph({
+      ...graph,
+      nodes: graph.nodes.map(input => (input.id === node.id ? { ...input, value } : input)),
+      drafts: { ...graph.drafts, [node.id]: raw },
+    })
+  }
+
+  function connect(from?: string) {
+    if (!slot) return
+    const edges = graph.edges.filter(edge => edge.to !== slot.to || edge.slot !== slot.slot)
+    if (from) edges.push({ ...slot, from })
+    updateGraph({ ...graph, edges })
+    selectSlot(null)
+  }
+
+  function play(feedback: Feedback) {
+    if (!CS.UnityEngine.Application.isPlaying) return
+    const played = CS.Creation.StarVisualBridge.TryPlayResult(feedback.passed)
+    setSceneMessage(played ? '' : 'Star Visuals is missing from this scene.')
+  }
 
   return (
-    <View style={{ padding: 20, alignItems: 'flex-start' }}>
-      <View style={{ padding: 16, backgroundColor: '#101c33', maxWidth: 400 }}>
-        <Label text="Day 1 • Star lab preview" style={{ fontSize: 24, color: '#fff' }} />
-        {presets.map((item, index) => (
-          <Button
-            key={item.label}
-            text={item.label}
-            onClick={() => {
-              setSelected(index)
-              setResult(null)
-              setSceneMessage('')
-            }}
-          />
-        ))}
-        <Label
-          text={`${preset.label} · Core ${preset.input.coreMK} million K`}
-          style={{ color: '#cbdcf7', marginTop: 8 }}
-        />
-        <Button
-          text="Run star check"
-          onClick={() => {
-            const current = validateStar(preset.input)
-            setResult(current)
-            if (CS.UnityEngine.Application.isPlaying) {
-              const played = CS.Creation.StarVisualBridge.TryPlayResult(current.stable)
-              setSceneMessage(played ? '' : 'Star Visuals is missing from this scene.')
-            }
-          }}
-        />
-        {result && (
-          <View>
+    <View style={{ flexGrow: 1, alignItems: 'flex-start' }}>
+      <View style={{ width: '100%', maxWidth: 530, flexGrow: 1, backgroundColor: '#101c33' }}>
+        <View style={{ padding: 12, backgroundColor: '#172946' }}>
+          <Label text="Creation · Lab workspace" style={{ fontSize: 24, color: ink }} />
+          <View style={row}>
+            {dayNames.map((name, index) => (
+              <Button
+                key={name}
+                text={`${index + 1} · ${name}`}
+                style={index === day ? selectedButton : button}
+                onClick={() => {
+                  setDay(index)
+                  selectSlot(null)
+                  clearResult()
+                }}
+              />
+            ))}
+          </View>
+        </View>
+        <ScrollView style={{ flexGrow: 1, flexShrink: 1 }}>
+          <View style={{ padding: 12 }}>
+            <Label
+              text={spec?.title ?? 'Build a stable star'}
+              style={{ fontSize: 20, color: ink }}
+            />
             <Label
               text={
-                result.stable ? 'Stable in the classroom model' : 'Unstable in the classroom model'
+                spec?.concept ??
+                'Connect the stellar equations and balance fusion with radiated luminosity.'
               }
-              style={{ color: result.stable ? '#9df3ca' : '#ffd0a3' }}
+              style={wrap}
             />
+            {spec && <Label text={`Target: ${spec.target}`} style={wrap} />}
+            {day === 0 && (
+              <View style={row}>
+                {([2, 3] as const).map(course => (
+                  <Button
+                    key={course}
+                    text={course === 2 ? 'GCSE' : 'A Level'}
+                    style={course === level ? selectedButton : button}
+                    onClick={() => {
+                      setLevel(course)
+                      clearResult()
+                    }}
+                  />
+                ))}
+              </View>
+            )}
+            <View style={row}>
+              <Button text="Reset lab" style={button} onClick={() => resetGraph(starter(day))} />
+              {presets.map(([preset, label]) => (
+                <Button
+                  key={preset}
+                  text={label}
+                  style={button}
+                  onClick={() =>
+                    resetGraph(
+                      day === 0 ? makeDay1Demo(preset) : labPreset(day, stages[day], preset),
+                    )
+                  }
+                />
+              ))}
+            </View>
+
+            <Button
+              text="Run check"
+              style={button}
+              onClick={() => {
+                const result = validate(day, graph, level)
+                setFeedback(result)
+                if (day === 0) play(result)
+              }}
+            />
+            {feedback && (
+              <View style={card}>
+                <Label
+                  text={feedback.summary}
+                  style={{ ...wrap, color: feedback.passed ? '#9df3ca' : '#ffd0a3' }}
+                />
+                {feedback.details.map((detail, index) => (
+                  <Label key={index} text={detail} style={wrap} />
+                ))}
+                {day === 0 && (
+                  <Button text="Replay visual" style={button} onClick={() => play(feedback)} />
+                )}
+                {sceneMessage && <Label text={sceneMessage} style={wrap} />}
+              </View>
+            )}
+
+            <Label text="Inputs" style={{ color: ink, fontSize: 17 }} />
+            <View style={card}>
+              {graph.nodes
+                .filter(node => node.kind === 'number')
+                .map(node => (
+                  <View key={node.id} style={{ marginBottom: 8 }}>
+                    <Label text={node.label} style={wrap} />
+                    <TextField
+                      value={graph.drafts?.[node.id] ?? String(node.value ?? '')}
+                      onChange={event => changeValue(node, event.value)}
+                      style={{ minHeight: 34 }}
+                    />
+                  </View>
+                ))}
+            </View>
+
+            <Label text="Connections" style={{ color: ink, fontSize: 17 }} />
             <Label
-              text={`Thermal residual: ${(result.thermalResidual * 100).toFixed(1)}%`}
-              style={{ color: '#cbdcf7' }}
+              text="Select an input on a formula or output, then choose its source."
+              style={wrap}
             />
+            {graph.nodes
+              .filter(node => node.kind === 'formula' || node.kind === 'output')
+              .map(node => (
+                <View key={node.id} style={card}>
+                  <Label text={node.label} style={{ ...wrap, color: ink }} />
+                  {Array.from({ length: inputCount(day, graph, node) }, (_, index) => {
+                    const edge = graph.edges.find(
+                      item => item.to === node.id && item.slot === index,
+                    )
+                    const source = graph.nodes.find(item => item.id === edge?.from)
+                    const active = slot?.to === node.id && slot.slot === index
+                    return (
+                      <View key={index}>
+                        <Button
+                          text={`Input ${index + 1} · ${source?.label ?? 'Unconnected'}`}
+                          style={active ? selectedButton : button}
+                          onClick={() => selectSlot(active ? null : { to: node.id, slot: index })}
+                        />
+                        {active && (
+                          <View style={{ paddingLeft: 12 }}>
+                            {graph.nodes
+                              .filter(
+                                candidate =>
+                                  candidate.id !== node.id && candidate.kind !== 'output',
+                              )
+                              .map(candidate => (
+                                <Button
+                                  key={candidate.id}
+                                  text={candidate.label}
+                                  style={candidate.id === source?.id ? selectedButton : button}
+                                  onClick={() => connect(candidate.id)}
+                                />
+                              ))}
+                            {edge && (
+                              <Button text="Disconnect" style={button} onClick={() => connect()} />
+                            )}
+                          </View>
+                        )}
+                      </View>
+                    )
+                  })}
+                </View>
+              ))}
           </View>
-        )}
-        {sceneMessage && <Label text={sceneMessage} style={{ color: '#ffd0a3' }} />}
+        </ScrollView>
       </View>
     </View>
   )
 }
 
-render(<StarPreview />, __root)
+render(<LabWorkspace />, __root)

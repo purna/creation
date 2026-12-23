@@ -2,6 +2,10 @@
 
 All notable user-facing changes are recorded here. Entries for v1.1–v2.2 are summarised from the archived release notes in `docs/archive/`; see those files for full detail.
 
+## Unreleased
+
+- The Unity OneJS preview now has six starter labs with editable inputs, formula connections, presets, and validation feedback. Day 1 offers GCSE and A Level checks and visual replay.
+
 ## 2.8.0
 
 Current release. Highlights of the interim releases (2.3–2.8) shipped without individual release notes:
