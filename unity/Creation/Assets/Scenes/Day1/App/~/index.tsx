@@ -1,5 +1,5 @@
 import { Button, Label, render, ScrollView, TextField, View } from 'onejs-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { stages, type Edge, type Node } from '../../../../../../../src/model'
 import {
   labCheck,
@@ -84,6 +84,10 @@ function LabWorkspace() {
   const graph = graphs[day]
   const spec = labSpec(day)
 
+  useEffect(() => {
+    if (CS.UnityEngine.Application.isPlaying) CS.Creation.LabSceneBridge.SelectDay(day + 1)
+  }, [day])
+
   function clearResult() {
     setFeedback(null)
     setSceneMessage('')
@@ -118,8 +122,8 @@ function LabWorkspace() {
 
   function play(feedback: Feedback) {
     if (!CS.UnityEngine.Application.isPlaying) return
-    const played = CS.Creation.StarVisualBridge.TryPlayResult(feedback.passed)
-    setSceneMessage(played ? '' : 'Star Visuals is missing from this scene.')
+    const played = CS.Creation.LabSceneBridge.TryPlayResult(day + 1, feedback.passed)
+    setSceneMessage(played ? '' : 'No visual is configured for this result.')
   }
 
   return (
@@ -193,7 +197,7 @@ function LabWorkspace() {
               onClick={() => {
                 const result = validate(day, graph, level)
                 setFeedback(result)
-                if (day === 0) play(result)
+                play(result)
               }}
             />
             {feedback && (
@@ -205,9 +209,7 @@ function LabWorkspace() {
                 {feedback.details.map((detail, index) => (
                   <Label key={index} text={detail} style={wrap} />
                 ))}
-                {day === 0 && (
-                  <Button text="Replay visual" style={button} onClick={() => play(feedback)} />
-                )}
+                <Button text="Replay visual" style={button} onClick={() => play(feedback)} />
                 {sceneMessage && <Label text={sceneMessage} style={wrap} />}
               </View>
             )}

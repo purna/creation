@@ -33,4 +33,4 @@ Inspect the relevant files before editing; reuse existing services, keep changes
 
 ## Unity prototype
 
-`unity/Creation` contains a separate Unity 6.3 URP project. Its OneJS starter labs share the graph types and the validators in `src/simulations/starGraph.ts` and `src/simulations/dayLabs.ts`. Day 1 sends the level-aware graph result to `Creation.StarVisualBridge.TryPlayResult(bool)`. The bridge invokes scene events for Orion effects. The preview is exploratory and awards no assessment evidence. See [Unity setup and migration plan](unity/README.md).
+`unity/Creation` contains a separate Unity 6.3 URP project. Its OneJS starter labs share the graph types and the validators in `src/simulations/starGraph.ts` and `src/simulations/dayLabs.ts`. The UI calls `Creation.LabSceneBridge.SelectDay(int)` and `TryPlayResult(int, bool)` using day numbers 1–6. The bridge invokes Inspector-configured events for Orion effects or Timeline playback and can fall back to existing Day 1 star bindings. The preview is exploratory and awards no assessment evidence. See [Unity setup and migration plan](unity/README.md).

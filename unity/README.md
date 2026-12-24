@@ -5,13 +5,20 @@ The preview contains six starter labs for desktop, using Unity 6.3 URP and OneJS
 ## Open the preview
 
 1. Open `unity/Creation` in Unity Hub with Unity 6000.3.8f1. Let Package Manager resolve OneJS from GitHub and let Unity finish importing. Have Node.js 18 or later and npm available to Unity. The manifest pins OneJS to `v3.9.19`; bump that tag to upgrade, and restart the editor after updating (3.9.x changes the native library).
-2. Select **Creation → Open Day 1 Preview**. This creates `Assets/Scenes/Day1.unity` with a camera and a **Star Visuals** object on first run.
-3. Create a root GameObject named **App**, add **JSRunner**, click **Initialize Project**, and save the scene. The preview entry point is already at `Assets/Scenes/Day1/App/~/index.tsx`. OneJS generates the remaining project files and the bundle around it.
+2. Select **Creation → Open Day 1 Preview**. This creates `Assets/Scenes/Day1.unity` with a camera, an **App** object with JSRunner, and a **Lab Visuals** object with Lab Scene Bridge. Opening an existing preview adds missing components and preserves its scene bindings.
+3. Select **App**, click **Initialize Project** on JSRunner if needed, and save the scene. The preview entry point is already at `Assets/Scenes/Day1/App/~/index.tsx`. OneJS generates the remaining project files and the bundle around it.
 4. Enter Play mode. On Day 1, select **Working** and **Run check**. Expect **Stable star graph**. Switch to **A Level** and run again to see the ten robustness scenarios. Try **Broken**, or disconnect a formula input and rerun to see the failed checks. **Replay visual** repeats the most recent Day 1 result.
 5. Select Days 2–6 and run their **Working** presets to check each starter calculation. Use **Reset lab** to clear the wiring, select an input slot to connect a source, and edit the numeric fields to test different values. Labs retain edits when switching days during the current session. Starter checks award no progression or assessment evidence.
-6. Import licensed [ORION](https://assetstore.unity.com/packages/tools/level-design/orion-space-scene-generation-framework-206113) via **Window → Package Management → Package Manager → My Assets**. Start with a working URP stellar example and bring its configured effect and camera requirements into Day 1. Wire **On Stable** and **On Unstable** on **Star Visuals** to the chosen prefab’s controls, or use Unity Timeline directors to drive those effects. The starter camera currently renders a plain background. Keep the vendor files local while prototyping.
+6. Import licensed [ORION](https://assetstore.unity.com/packages/tools/level-design/orion-space-scene-generation-framework-206113) via **Window → Package Management → Package Manager → My Assets**. Start with a working URP stellar example and bring its configured effect and camera requirements into Day 1. Wire the prefab using the steps below. The starter camera currently renders a plain background. Keep the vendor files local while prototyping.
 
 [OneJS installation and troubleshooting](https://onejs.com/docs/quickstart)
+
+## Bind Unity and Orion visuals
+
+1. Select the object with **Lab Scene Bridge**. Add one element to **Labs** for each day you want to configure and set its **Day** to 1–6.
+2. Use **On Enter** and **On Exit** to show or hide that day’s effect objects. **On Pass** and **On Retry** run when the learner checks or replays a result.
+3. Assign an Orion component’s public method directly to an event, or add **Lab Timeline Playback** to an object with a configured **Playable Director**. Disable **Play On Awake** on the director, bind **Replay** to the result event, and use **Stop** on exit when needed.
+4. Existing **Star Visual Bridge** events still handle Day 1 outcomes without an equivalent binding on **Lab Scene Bridge**. Other days can be configured independently.
 
 ## Migration plan
 

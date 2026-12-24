@@ -20,6 +20,9 @@ namespace Creation
                 return false;
 
             var visual = stable ? bridge.onStable : bridge.onUnstable;
+            if (visual.GetPersistentEventCount() == 0)
+                return false;
+
             visual.Invoke();
             return true;
         }
