@@ -1,6 +1,6 @@
 import { Button, Label, render, ScrollView, TextField, View } from 'onejs-react'
 import { useEffect, useState } from 'react'
-import { stages, type Edge, type Node } from '../../../../../../../src/model'
+import { evaluate, stages, type Edge, type Node } from '../../../../../../../src/model'
 import {
   labCheck,
   labPreset,
@@ -14,8 +14,9 @@ import {
   STAR_FORMULAS,
 } from '../../../../../../../src/simulations/starGraph'
 
+import { makeSnapshot, encodeSession, decodeSession, type Graph } from './nativeSession'
+
 type Slot = Pick<Edge, 'to' | 'slot'>
-type Graph = { nodes: Node[]; edges: Edge[]; drafts?: Record<string, string> }
 type Feedback = { passed: boolean; summary: string; details: string[] }
 
 const dayNames = ['Light', 'Sky & Water', 'Land', 'Sun & Moon', 'Sea & Sky', 'Living World']
@@ -81,6 +82,7 @@ function LabWorkspace() {
   const [slot, selectSlot] = useState<Slot | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [sceneMessage, setSceneMessage] = useState('')
+  const [saveMessage, setSaveMessage] = useState('')
   const graph = graphs[day]
   const spec = labSpec(day)
 
@@ -91,6 +93,7 @@ function LabWorkspace() {
   function clearResult() {
     setFeedback(null)
     setSceneMessage('')
+    if (CS.UnityEngine.Application.isPlaying) CS.Creation.SimulationDataBridge.Clear()
   }
 
   function updateGraph(next: Graph) {
@@ -122,8 +125,35 @@ function LabWorkspace() {
 
   function play(feedback: Feedback) {
     if (!CS.UnityEngine.Application.isPlaying) return
+    const calculated = graph.nodes.filter(n => n.kind === 'number').every(n => Number.isFinite(n.value))
+      ? evaluate(graph.nodes, graph.edges).values : {}
+    const snapshot = makeSnapshot(day, level, graph, feedback.passed, calculated)
+    CS.Creation.LabSceneBridge.SelectDay(day + 1)
+    const mapped = CS.Creation.SimulationDataBridge.Publish(JSON.stringify(snapshot))
     const played = CS.Creation.LabSceneBridge.TryPlayResult(day + 1, feedback.passed)
-    setSceneMessage(played ? '' : 'No visual is configured for this result.')
+    setSceneMessage(played || mapped ? '' : 'No visual is configured for this result.')
+  }
+
+  function save() {
+    if (!CS.UnityEngine.Application.isPlaying) return
+    setSaveMessage(CS.Creation.CreationSaveManager.Save(encodeSession(day, level, graphs))
+      ? 'Starter labs saved on this device.' : 'Could not save starter labs.')
+  }
+
+  function restore() {
+    if (!CS.UnityEngine.Application.isPlaying) return
+    const json = CS.Creation.CreationSaveManager.Load()
+    const session = json ? decodeSession(json, starter, inputCount) : null
+    if (!session) {
+      setSaveMessage('No compatible saved starter labs found.')
+      return
+    }
+    clearResult()
+    selectSlot(null)
+    setDay(session.day)
+    setLevel(session.level)
+    setGraphs(session.graphs)
+    setSaveMessage('Starter labs restored. Run a new check to update visuals.')
   }
 
   return (
@@ -131,6 +161,11 @@ function LabWorkspace() {
       <View style={{ width: '100%', maxWidth: 530, flexGrow: 1, backgroundColor: '#101c33' }}>
         <View style={{ padding: 12, backgroundColor: '#172946' }}>
           <Label text="Creation · Lab workspace" style={{ fontSize: 24, color: ink }} />
+          <View style={row}>
+            <Button text="Save labs" style={button} onClick={save} />
+            <Button text="Restore labs" style={button} onClick={restore} />
+          </View>
+          {saveMessage && <Label text={saveMessage} style={wrap} />}
           <View style={row}>
             {dayNames.map((name, index) => (
               <Button
