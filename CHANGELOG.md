@@ -4,6 +4,10 @@ All notable user-facing changes are recorded here. Entries for v1.1–v2.2 are s
 
 ## Unreleased
 
+- Added an optional six-day native Unity schematic preview, application/day root manager, orbit/tilt/zoom/reset camera controls and a scene setup menu. Native and Orion bindings use the same shared TypeScript lab results; Unity Play-mode verification remains pending.
+
+- Unity starter labs now publish numeric inputs and calculated outputs to Inspector-configured visual bindings and offer device-local save/restore of the six preview graphs. Includes a native Unity scale/light test target; licensed Orion binding and Play-mode verification remain pending.
+
 - Unity scene setup now adds the OneJS runner and visual bridge. Lab selection and result events can drive Orion or Timeline playback across all six days.
 
 - The Unity OneJS preview now has six starter labs with editable inputs, formula connections, presets, and validation feedback. Day 1 offers GCSE and A Level checks and visual replay.
