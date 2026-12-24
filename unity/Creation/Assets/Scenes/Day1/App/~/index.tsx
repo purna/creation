@@ -83,6 +83,7 @@ function LabWorkspace() {
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [sceneMessage, setSceneMessage] = useState('')
   const [saveMessage, setSaveMessage] = useState('')
+  const [cameraMessage, setCameraMessage] = useState('')
   const graph = graphs[day]
   const spec = labSpec(day)
 
@@ -93,6 +94,7 @@ function LabWorkspace() {
   function clearResult() {
     setFeedback(null)
     setSceneMessage('')
+    setCameraMessage('')
     if (CS.UnityEngine.Application.isPlaying) CS.Creation.SimulationDataBridge.Clear()
   }
 
@@ -134,6 +136,12 @@ function LabWorkspace() {
     setSceneMessage(played || mapped ? '' : 'No visual is configured for this result.')
   }
 
+  function cameraAction(action: () => boolean) {
+    if (!CS.UnityEngine.Application.isPlaying) return
+    if (!action()) setCameraMessage('No native camera focus is configured.')
+    else setCameraMessage('')
+  }
+
   function save() {
     if (!CS.UnityEngine.Application.isPlaying) return
     setSaveMessage(CS.Creation.CreationSaveManager.Save(encodeSession(day, level, graphs))
@@ -166,6 +174,16 @@ function LabWorkspace() {
             <Button text="Restore labs" style={button} onClick={restore} />
           </View>
           {saveMessage && <Label text={saveMessage} style={wrap} />}
+          <View style={row}>
+            <Button text="Orbit left" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Nudge(-20, 0))} />
+            <Button text="Orbit right" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Nudge(20, 0))} />
+            <Button text="Tilt up" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Nudge(0, 15))} />
+            <Button text="Tilt down" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Nudge(0, -15))} />
+            <Button text="Zoom in" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Zoom(0.8))} />
+            <Button text="Zoom out" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Zoom(1.25))} />
+            <Button text="Reset view" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.ResetCamera())} />
+          </View>
+          {cameraMessage && <Label text={cameraMessage} style={wrap} />}
           <View style={row}>
             {dayNames.map((name, index) => (
               <Button

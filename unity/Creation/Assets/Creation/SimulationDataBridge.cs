@@ -53,7 +53,10 @@ namespace Creation
             }
 
             var controller = UnityEngine.Object.FindFirstObjectByType<OrionSceneController>();
-            return controller != null && controller.Apply(data);
+            var mapped = controller != null && controller.Apply(data);
+            var manager = UnityEngine.Object.FindFirstObjectByType<CreationManager>();
+            var nativeApplied = manager != null && manager.Apply(data);
+            return mapped || nativeApplied;
         }
 
         [Preserve]
@@ -62,6 +65,8 @@ namespace Creation
             if (!Application.isPlaying) return;
             var controller = UnityEngine.Object.FindFirstObjectByType<OrionSceneController>();
             if (controller != null) controller.Clear();
+            var manager = UnityEngine.Object.FindFirstObjectByType<CreationManager>();
+            if (manager != null) manager.Clear();
         }
     }
 }

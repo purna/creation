@@ -58,3 +58,32 @@ test('malformed save, unsupported version, invalid edge, duplicate slot and unkn
     assert.equal(decodeSession(JSON.stringify(payload), starter, arity), null)
   }
 })
+
+test('all six native visual controllers receive the exact output units and day indexes', () => {
+  const contracts = [
+    ['radius', 'R☉', 'dimensionless', 0.03],
+    ['pressure', 'atm', 'phase code', 1],
+    ['radius', 'R⊕', 'm/s²', 9.81],
+    ['distance', 'AU', 'km/s', 29.8],
+    ['luminosity', 'L☉', 'W/m²', 1361],
+    ['capacity', 'organisms', 'organisms', 950],
+  ]
+  for (const [day, [id, unit, outputUnit, value]] of contracts.entries()) {
+    const graph = {
+      nodes: [
+        { id, kind: 'number', value: 1, unit },
+        { id: 'out', kind: 'output' },
+      ],
+      edges: [],
+    }
+    const snapshot = makeSnapshot(day, 2, graph, false, { out: value })
+    assert.equal(snapshot.day, day + 1)
+    assert.equal(snapshot.passed, false)
+    assert.deepEqual(snapshot.metrics, [
+      { id, role: 'input', unit, value: 1 },
+      { id: 'out', role: 'output', unit: outputUnit, value },
+    ])
+    const disconnected = makeSnapshot(day, 2, graph, false, {})
+    assert.equal(disconnected.metrics.length, 1)
+  }
+})

@@ -43,6 +43,8 @@ namespace Creation
             if (!Application.isPlaying || day < 1 || day > 6)
                 return;
 
+            var manager = FindFirstObjectByType<CreationManager>();
+            if (manager != null) manager.SelectDay(day);
             var bridge = FindFirstObjectByType<LabSceneBridge>();
             if (bridge != null)
                 bridge.ShowDay(day);
