@@ -45,6 +45,24 @@ namespace Creation.Editor
                 changed = true;
             }
 
+            if (FindInScene<OrionSceneController>(scene) == null)
+            {
+                FindInScene<LabSceneBridge>(scene).gameObject.AddComponent<OrionSceneController>();
+                changed = true;
+            }
+
+            if (FindInScene<OrionDaySceneRouter>(scene) == null)
+            {
+                FindInScene<LabSceneBridge>(scene).gameObject.AddComponent<OrionDaySceneRouter>();
+                changed = true;
+            }
+
+            if (FindInScene<CreationAudioManager>(scene) == null)
+            {
+                FindInScene<LabSceneBridge>(scene).gameObject.AddComponent<CreationAudioManager>();
+                changed = true;
+            }
+
             if (FindInScene<JSRunner>(scene) == null)
             {
                 var app = System.Array.Find(scene.GetRootGameObjects(), root => root.name == "App");
@@ -69,3 +87,4 @@ namespace Creation.Editor
         }
     }
 }
+

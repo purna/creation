@@ -1,6 +1,9 @@
 import { Button, Label, render, ScrollView, TextField, View } from 'onejs-react'
 import { useEffect, useState } from 'react'
-import { stages, type Edge, type Node } from '../../../../../../../src/model'
+import { AssessmentWorkspace } from './AssessmentWorkspace'
+import { SettingsPanel } from './SettingsPanel'
+import { newSession } from '../../../../../../../src/simulations/nativeAssessment'
+import { evaluate, stages, type Edge, type Node } from '../../../../../../../src/model'
 import {
   labCheck,
   labPreset,
@@ -14,8 +17,9 @@ import {
   STAR_FORMULAS,
 } from '../../../../../../../src/simulations/starGraph'
 
+import { makeSnapshot, encodeSession, decodeSession, type Graph } from './nativeSession'
+
 type Slot = Pick<Edge, 'to' | 'slot'>
-type Graph = { nodes: Node[]; edges: Edge[]; drafts?: Record<string, string> }
 type Feedback = { passed: boolean; summary: string; details: string[] }
 
 const dayNames = ['Light', 'Sky & Water', 'Land', 'Sun & Moon', 'Sea & Sky', 'Living World']
@@ -75,12 +79,16 @@ function validate(day: number, graph: Graph, level: 2 | 3): Feedback {
 }
 
 function LabWorkspace() {
+  const [assessmentMode, setAssessmentMode] = useState(false)
+  const [assessmentSession, setAssessmentSession] = useState(newSession)
   const [day, setDay] = useState(0)
   const [level, setLevel] = useState<2 | 3>(2)
   const [graphs, setGraphs] = useState<Graph[]>(() => dayNames.map((_, index) => starter(index)))
   const [slot, selectSlot] = useState<Slot | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [sceneMessage, setSceneMessage] = useState('')
+  const [saveMessage, setSaveMessage] = useState('')
+  const [cameraMessage, setCameraMessage] = useState('')
   const graph = graphs[day]
   const spec = labSpec(day)
 
@@ -91,6 +99,8 @@ function LabWorkspace() {
   function clearResult() {
     setFeedback(null)
     setSceneMessage('')
+    setCameraMessage('')
+    if (CS.UnityEngine.Application.isPlaying) CS.Creation.SimulationDataBridge.Clear()
   }
 
   function updateGraph(next: Graph) {
@@ -122,15 +132,71 @@ function LabWorkspace() {
 
   function play(feedback: Feedback) {
     if (!CS.UnityEngine.Application.isPlaying) return
+    const calculated = graph.nodes.filter(n => n.kind === 'number').every(n => Number.isFinite(n.value))
+      ? evaluate(graph.nodes, graph.edges).values : {}
+    const snapshot = makeSnapshot(day, level, graph, feedback.passed, calculated)
+    CS.Creation.LabSceneBridge.SelectDay(day + 1)
+    const mapped = CS.Creation.SimulationDataBridge.Publish(JSON.stringify(snapshot))
     const played = CS.Creation.LabSceneBridge.TryPlayResult(day + 1, feedback.passed)
-    setSceneMessage(played ? '' : 'No visual is configured for this result.')
+    setSceneMessage(played || mapped ? '' : 'No visual is configured for this result.')
   }
+
+  function cameraAction(action: () => boolean) {
+    if (!CS.UnityEngine.Application.isPlaying) return
+    if (!action()) setCameraMessage('No native camera focus is configured.')
+    else setCameraMessage('')
+  }
+
+  function save() {
+    if (!CS.UnityEngine.Application.isPlaying) return
+    setSaveMessage(CS.Creation.CreationSaveManager.Save(encodeSession(day, level, graphs))
+      ? 'Starter labs saved on this device.' : 'Could not save starter labs.')
+  }
+
+  function restore() {
+    if (!CS.UnityEngine.Application.isPlaying) return
+    const json = CS.Creation.CreationSaveManager.Load()
+    const session = json ? decodeSession(json, starter, inputCount) : null
+    if (!session) {
+      setSaveMessage('No compatible saved starter labs found.')
+      return
+    }
+    clearResult()
+    selectSlot(null)
+    setDay(session.day)
+    setLevel(session.level)
+    setGraphs(session.graphs)
+    setSaveMessage('Starter labs restored. Run a new check to update visuals.')
+  }
+
+  if (assessmentMode) return <AssessmentWorkspace session={assessmentSession} setSession={setAssessmentSession} back={() => {
+    setAssessmentMode(false)
+    clearResult()
+    if (CS.UnityEngine.Application.isPlaying) CS.Creation.LabSceneBridge.SelectDay(day + 1)
+  }} />
 
   return (
     <View style={{ flexGrow: 1, alignItems: 'flex-start' }}>
       <View style={{ width: '100%', maxWidth: 530, flexGrow: 1, backgroundColor: '#101c33' }}>
         <View style={{ padding: 12, backgroundColor: '#172946' }}>
           <Label text="Creation · Lab workspace" style={{ fontSize: 24, color: ink }} />
+          <Button text="Assessment mode" style={button} onClick={() => { clearResult(); setAssessmentMode(true) }} />
+          <SettingsPanel />
+          <View style={row}>
+            <Button text="Save labs" style={button} onClick={save} />
+            <Button text="Restore labs" style={button} onClick={restore} />
+          </View>
+          {saveMessage && <Label text={saveMessage} style={wrap} />}
+          <View style={row}>
+            <Button text="Orbit left" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Nudge(-20, 0))} />
+            <Button text="Orbit right" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Nudge(20, 0))} />
+            <Button text="Tilt up" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Nudge(0, 15))} />
+            <Button text="Tilt down" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Nudge(0, -15))} />
+            <Button text="Zoom in" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Zoom(0.8))} />
+            <Button text="Zoom out" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.Zoom(1.25))} />
+            <Button text="Reset view" style={button} onClick={() => cameraAction(() => CS.Creation.CreationCameraController.ResetCamera())} />
+          </View>
+          {cameraMessage && <Label text={cameraMessage} style={wrap} />}
           <View style={row}>
             {dayNames.map((name, index) => (
               <Button
@@ -286,3 +352,4 @@ function LabWorkspace() {
 }
 
 render(<LabWorkspace />, __root)
+

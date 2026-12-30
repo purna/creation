@@ -43,6 +43,12 @@ namespace Creation
             if (!Application.isPlaying || day < 1 || day > 6)
                 return;
 
+            var router = FindFirstObjectByType<OrionDaySceneRouter>();
+            var orionActive = router != null && router.SelectDay(day);
+            var manager = FindFirstObjectByType<CreationManager>();
+            if (manager != null) manager.SelectDay(day, orionActive);
+            var audio = FindFirstObjectByType<CreationAudioManager>();
+            if (audio != null) audio.SelectDay(day);
             var bridge = FindFirstObjectByType<LabSceneBridge>();
             if (bridge != null)
                 bridge.ShowDay(day);
@@ -54,6 +60,9 @@ namespace Creation
             if (!Application.isPlaying || day < 1 || day > 6)
                 return false;
 
+            SelectDay(day);
+            var audio = FindFirstObjectByType<CreationAudioManager>();
+            if (audio != null) audio.PlayResult(passed);
             var bridge = FindFirstObjectByType<LabSceneBridge>();
             if (bridge != null)
             {
@@ -77,3 +86,4 @@ namespace Creation
         }
     }
 }
+

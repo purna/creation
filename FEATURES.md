@@ -19,9 +19,11 @@ Use statuses: Planned, In progress, Implemented (unverified), Verified. A commit
 | CI: tests + build on PR/push, Pages deploy on main | Verified | `npm ci && npm test && npm run build` green | `.github/workflows/verify.yml`, `deploy.yml`; latest run | Keep green |
 | Procedural per-day world animations | Implemented (verified visually) | Every day has a living 3D scene: fBm star + ocean, CA weather, eroded terrain with random-walk rivers, flood-fill forests and L-system trees, Kepler mini-solar-system, boid fish/bird flocks, Voronoi biomes + population swarm; payoff layers still gated on completion (no animation awards progress) | `procedural.test.ts` (13 pure-method tests); per-day browser walkthrough with screenshots | Watch mobile frame budget on low-end devices |
 | A Level–specific challenge bank | Planned | Level 3 independent models beyond the shared engine | — | Per v2.0 notes; future work |
-| Unity OneJS starter labs | In progress | Six editable starter graphs, level-aware Day 1 checks and replay through the scene bridge | OneJS workspace and scene bridge under `unity/Creation` | Verify in Unity Play mode, bind Orion and port the challenge and progression UI |
+| Unity OneJS starter labs | In progress | Six editable starter graphs, level-aware Day 1 checks and replay through the scene bridge | OneJS workspace and scene bridge under `unity/Creation` | Verify in Unity Play mode and bind Orion |
+| Unity assessment and Orion routing | In progress | 65 challenges, separate courses, graph-backed evidence and native saves; configured Orion roots replace schematic previews by day | `nativeAssessment.test.ts` (added; pending execution) | Unity compile, playtest, licensed prefab bindings and web build |
 
 Last full verification: `npm test` 1,537 tests / 27 files passed; `npm run build` clean — see commit history for the run.
 
 ## Code style
 Prettier (`.prettierrc.json`: printWidth 100, no semicolons, single quotes) formats `src/**/*.{ts,css}`; run `npx prettier --write src` before committing. Shared UI helpers live in `src/ui/`.
+

@@ -20,6 +20,63 @@ The preview contains six starter labs for desktop, using Unity 6.3 URP and OneJS
 3. Assign an Orion component’s public method directly to an event, or add **Lab Timeline Playback** to an object with a configured **Playable Director**. Disable **Play On Awake** on the director, bind **Replay** to the result event, and use **Stop** on exit when needed.
 4. Existing **Star Visual Bridge** events still handle Day 1 outcomes without an equivalent binding on **Lab Scene Bridge**. Other days can be configured independently.
 
+## Numerical visual bindings and local preview saves
+
+Run **Creation → Open Day 1 Preview** again to add **Orion Scene Controller** to the existing Lab Visuals object without replacing configured events.
+
+The OneJS Run check / Replay visual action calls `SimulationDataBridge.Publish(json)` with schema 1, day (1–6), level (2 or 3), pass flag and finite metrics. Each metric has an id, role (input/output), unit and double value. Output values are evaluated by the existing TypeScript graph engine; invalid numeric inputs suppress calculated outputs. No C# logic awards evidence.
+
+Add a binding to **Orion Scene Controller**, choose the exact metric id, role and unit, then set Source Min/Max and Visual Min/Max. The mapping clamps to the source range and linearly interpolates to the visual range. Require Pass is on by default; disable only for deliberate exploratory feedback. Assign a dynamic float method to On Value and a reset method to On Clear. Changing days, editing graphs, changing course or restoring a save clears active bindings. Existing pass/retry and Timeline events still run.
+
+| Day | Example input (id / unit) | Calculated output (id / unit) |
+| --- | --- | --- |
+| 1 | radius / R☉ | fusion / L☉; out / dimensionless (stability residual) |
+| 2 | temp / °C | out / phase code |
+| 3 | radius / R⊕ | out / m/s² |
+| 4 | distance / AU | out / km/s |
+| 5 | luminosity / L☉ | out / W/m² |
+| 6 | capacity / organisms | out / organisms |
+
+Before installing Orion, create a visible sphere, add **Visual Parameter Target**, assign its transform, bind Day 1 radius / input / R☉ to SetScale and On Clear to ResetScale. Run a working preset, edit radius and run again (turn Require Pass off for this exploratory test). Verify scale is clamped to configured limits and resets when switching days. Light intensity can be tested with SetIntensity and ResetIntensity. Then assign equivalent methods on licensed Orion components; no direct vendor API dependency is assumed.
+
+**Save labs / Restore labs** store the six starter graphs' editable values, raw drafts, wiring, selected day and course in a separate device-local PlayerPrefs slot. The save format is preview schema 1, intentionally separate from the web SavedWorld schema v2 and contains no assessment evidence. Restore replaces the current in-memory starter session and requires a new check. Cloud sync, full challenge saves and web import/export remain future work.
+
+### Optional native six-day scene preview
+
+Open the existing Day 1 preview, then use **Creation → Add Native Lab Visuals to Open Scene**. The tool creates a new dedicated root containing six schematic native-Unity visual groups and a preview light, assigns a Creation Manager and camera controller, and refuses to replace already configured day visuals. Save a test copy of the scene if Orion prefabs are already present. It does not install, modify or assume the Orion API.
+
+Select a day then run a check (or replay). The manager activates only the selected group, clears numeric visuals on graph edits and day changes, and focuses the camera. The OneJS camera buttons orbit, tilt, zoom and reset without intercepting graph drag gestures. By default the camera controller reserves the left portion of the desktop viewport for the lab panel; disable Reserve Lab Panel in the Inspector if this conflicts with your own scene layout. Small-screen layout and touch gesture integration are not verified.
+
+| Day | Native schematic visual |
+| --- | --- |
+| 1 | Stellar sphere radius and luminosity-dependent colour/light |
+| 2 | Water phase colour and pressure-dependent cloud scale |
+| 3 | Planet radius and illustrative gravity relief indicator |
+| 4 | Compressed orbital distance and animated angular speed |
+| 5 | Flux-dependent ocean colour and marine/bird marker movement |
+| 6 | Population/capacity occupancy markers |
+
+The native visual examples are deliberately approximate, not simulation engines or photorealistic assets. Native controllers accept finite, connected calculated outputs including failed checks by default to show exploratory feedback. Set Require Passed Check on an individual controller if only passing checks should drive its visual. They do not award completion. The graph engine still determines every educational result; previous Timeline and Orion event bindings run independently. Use only one Creation Manager and dedicated sibling day roots; avoid binding the same target through both native and Orion controllers.
+
+### Verification
+
+- With Node.js 22.18+ run `node --test unity/tests/nativeSession.test.mjs` from the repository root (pure TypeScript snapshot/session contract tests).
+- In Unity open the preview, ensure scripts compile, bind a sphere, run Working/Broken and edit/switch labs, then verify mapping and reset with the Inspector.
+- Save a graph with edits on several days, exit Play mode, re-enter, restore, run checks and confirm the graphs, day and course match. Verify missing or mismatched saves show a message without overwriting the current session.
+- Add native lab visuals in a test copy. For all six days, select Working, run check, then edit or switch day; confirm exactly one native root is active and stale movement/markers reset. Check Broken and Reset lab; disconnected or nonfinite outputs should not drive the visual. Verify camera orbit/zoom/reset and narrow desktop view.
+- Verify Orion-specific prefabs and methods with the installed licensed package before merging or releasing.
+
+## Assessment, settings and Orion scene routing
+
+- **Assessment mode** is separate from the ungraded starter lab. It uses the shared challenge registry and validators for all 65 challenges, with separate GCSE/A Level graphs, explicit checks, day-by-day unlocks, stale dependent results after graph edits, and local attempt history. Day 1 uses the master stellar graph; later days use individual challenge graphs. A Level learners add inputs and choose the formula, including custom expressions, then enter sensitivity and uncertainty.
+- Save and restore assessment uses a separate schema-1 JSON file under `Application.persistentDataPath`. Restored graph definitions are reconstructed and results revalidated. No web/cloud ledger sync, teacher authentication or tamper-resistant formal assessment is provided. The attempt journal records passed checks, not the web prototype's starter-only weighted scoring.
+- Settings controls persist master volume, mute and native reduced-motion mode. The latter pauses native orbit and sea/sky animations, not third-party Timeline or Orion effects.
+- Add two separate AudioSources to the Creation Audio Manager and assign licensed day ambience and pass/retry clips. Unassigned clips are silent; no audio assets are bundled.
+- Run **Creation → Open Day 1 Preview** to install the optional Orion Day Scene Router and audio manager. Import Orion through Package Manager and add six dedicated sibling prefab roots (one per day). Assign each root, its day and optional focus transform to the router. Assign the camera controller if used. Use the router's **Audit Orion day roots** context menu to check assignments.
+- The router activates the selected valid Orion root and suppresses the matching native schematic root. With no matching Orion root the native visual remains available. Bind exact numeric parameters through the existing Orion Scene Controller and pass/retry events through Lab Scene Bridge. Assessment Day 1 publishes the stellar snapshot, while later assessments trigger whole-day success events only after all challenges pass; individual classroom calculation outputs are not mislabelled as starter metrics.
+- No Orion assets or actual vendor component bindings are shipped; inspect your licensed prefabs to configure them. Keep the main camera and bridges outside day roots.
+- Run `npm test -- src/simulations/nativeAssessment.test.ts` and the full build, then test all day transitions, assessment saves, settings and Orion effects in Unity.
+
 ## Migration plan
 
 | Milestone | Work | Acceptance |
@@ -36,3 +93,4 @@ The project starts with Unity’s desktop URP renderer and the editor version av
 
 - Access to the licensed Orion import in this Unity project. If Orion is already working in another Unity project, provide that project path and the sample scene or prefab you want for Day 1.
 - The first deployment target, such as college Windows PCs, Mac or browser. Desktop URP is the current working assumption.
+
